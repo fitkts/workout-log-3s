@@ -2,7 +2,7 @@
  * 수업 중에 인터넷이 끊겨도 화면이 바로 뜨도록 정적 파일을 캐시합니다.
  * index.html을 고치면 아래 VERSION을 올리면 다음 접속 때 새 캐시로 바뀝니다.
  */
-const VERSION = 'wl3s-v1.0.0';
+const VERSION = 'wl3s-v1.0.1';
 const CACHE = 'wl3s-' + VERSION;
 
 const ASSETS = [

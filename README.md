@@ -3,7 +3,7 @@
 수업 현장에서 **3초, 탭 한 번**으로 끝나는 트레이너용 운동 기록 웹앱(PWA)입니다.
 서버도, 데이터베이스도, 회원가입도 없습니다. 기록은 오직 내 브라우저(내 기기) 안에만 저장됩니다.
 
-**▶ 바로 쓰기: <https://fitkts.github.io/workour-log-3/>**
+**▶ 바로 쓰기: <https://fitkts.github.io/workout-log-3s/>**
 
 ![3초 운동일지 화면](screenshot.png)
 
@@ -59,7 +59,7 @@ PT 수업 중에 장부를 펴고, 회원을 고르고, 종목·무게·횟수�
 ## 설치 방법
 
 ### 아이폰 · 아이패드 (Safari)
-1. Safari로 <https://fitkts.github.io/workour-log-3/> 를 엽니다.
+1. Safari로 <https://fitkts.github.io/workout-log-3s/> 를 엽니다.
 2. 아래 **공유** 버튼 → **홈 화면에 추가** → **추가**.
 3. 홈 화면의 `3초 운동일지` 아이콘으로 실행하세요. (Safari가 아닌 다른 앱 브라우저에서는 설치 메뉴가 없을 수 있습니다.)
 
@@ -77,8 +77,8 @@ PT 수업 중에 장부를 펴고, 회원을 고르고, 종목·무게·횟수�
 정적 파일만 있으면 어디서나 돌아갑니다.
 
 ```bash
-git clone https://github.com/fitkts/workour-log-3.git
-cd workour-log-3
+git clone https://github.com/fitkts/workout-log-3s.git
+cd workout-log-3s
 python3 -m http.server 8080
 # 브라우저에서 http://localhost:8080
 ```
@@ -132,4 +132,3 @@ LICENSE                  MIT
 
 만든 사람: 김태석 (Kevin Kim) · [@fitkts](https://github.com/fitkts)
 이 앱은 [remix-fitness-crm](https://github.com/fitkts) 계열 도구를 만들며 뽑아낸 "수업 현장 3초 기록" 아이디어에서 시작했습니다.
- (feat: 3초 운동일지 — 수업 현장 1탭 기록 PWA (무서버·로컬 저장))
