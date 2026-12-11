@@ -1,0 +1,3171 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12151b">
+<title>3초 운동일지 — 수업 현장 1탭 운동 기록</title>
+<meta name="description" content="트레이너가 수업 현장에서 3초 1탭으로 기록하는 무서버 오픈소스 운동일지. 회원·종목·무게를 한 번에 찍고, 기록은 내 기기 안에만 남습니다.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="3초 운동일지">
+<meta name="application-name" content="3초 운동일지">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta property="og:title" content="3초 운동일지">
+<meta property="og:description" content="수업 현장에서 3초 1탭으로 기록하는 무서버 오픈소스 운동일지 (PWA)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fitkts.github.io/workour-log-3/">
+<meta property="og:image" content="https://fitkts.github.io/workour-log-3/icons/icon-512.png">
+<style>
+/* ─────────────────────────────────────────────
+   3초 운동일지 — 스튜디오 코칭 보드
+   검은 보드 + 볼트색 하이라이트, 숫자는 계기판처럼
+   ───────────────────────────────────────────── */
+:root{
+  color-scheme: light;
+  --bg:#f4f2ec;
+  --card:#fffdf8;
+  --ink:#14171c;
+  --ink-2:#5c6572;
+  --line:rgba(20,23,28,.13);
+  --line-strong:rgba(20,23,28,.3);
+  --volt:#d8f53c;
+  --volt-ink:#12160a;
+  --band:#12151b;
+  --band-ink:#f3f5f7;
+  --band-line:rgba(255,255,255,.16);
+  --readout-line:#12151b;
+  --warn:#b04d05;
+  --warn-bg:rgba(255,138,45,.16);
+  --danger:#c03a3f;
+  --toast-bg:#14171c; --toast-ink:#fbfaf6; --toast-line:transparent;
+  --shadow:0 1px 0 rgba(20,23,28,.05), 0 12px 26px -24px rgba(20,23,28,.7);
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#0b0e13;
+    --card:#151a22;
+    --ink:#edf1f6;
+    --ink-2:#9aa6b4;
+    --line:rgba(255,255,255,.11);
+    --line-strong:rgba(255,255,255,.26);
+    --volt:#d8f53c;
+    --volt-ink:#0f1308;
+    --band:#070a0e;
+    --band-ink:#edf1f6;
+    --band-line:rgba(255,255,255,.13);
+    --readout-line:rgba(255,255,255,.2);
+    --warn:#ffb27a;
+    --warn-bg:rgba(255,138,45,.18);
+    --danger:#ff7b80;
+    --toast-bg:#232b36; --toast-ink:#eef2f7; --toast-line:rgba(255,255,255,.14);
+    --shadow:0 1px 0 rgba(0,0,0,.55), 0 16px 30px -26px rgba(0,0,0,.9);
+  }
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{
+  -webkit-text-size-adjust:100%;
+  scroll-padding-bottom:150px;
+  scroll-padding-top:12px;
+}
+body{
+  margin:0;
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  background:
+    radial-gradient(120% 60% at 12% -8%, rgba(216,245,60,.16), transparent 62%),
+    var(--bg);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(154px + env(safe-area-inset-bottom));
+}
+button{font-family:inherit;color:inherit}
+h1,h2,h3{margin:0}
+:focus-visible{outline:2.5px solid var(--volt);outline-offset:2px}
+
+.shell{max-width:1080px;margin:0 auto}
+
+/* ── 상단 밴드 ───────────────────────────── */
+.band{
+  background:var(--band);
+  color:var(--band-ink);
+  padding:calc(12px + env(safe-area-inset-top)) 16px 14px;
+  border-radius:0 0 22px 22px;
+  box-shadow:0 10px 26px -22px rgba(0,0,0,.9);
+}
+.bandtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-family:"Black Han Sans",Pretendard,sans-serif;font-size:1.28rem;font-weight:400;letter-spacing:-.01em;display:flex;align-items:baseline;gap:7px;min-width:0}
+.brand .b3{color:var(--volt);position:relative;white-space:nowrap}
+.brand .brest{white-space:nowrap;opacity:.95}
+.brand .b3::after{
+  content:"";position:absolute;left:-2px;right:-2px;bottom:1px;height:5px;
+  background:var(--volt);opacity:.28;border-radius:3px;
+}
+.stamp{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.72rem;letter-spacing:.06em;color:rgba(243,245,247,.72);
+  border:1px solid var(--band-line);padding:5px 9px;border-radius:9px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.datenav{display:grid;grid-template-columns:40px minmax(0,1fr) 40px auto;gap:7px;margin-top:12px;align-items:center;max-width:520px}
+.dbtn{
+  height:40px;border-radius:12px;border:1px solid var(--band-line);
+  background:rgba(255,255,255,.06);color:var(--band-ink);
+  font-size:.86rem;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+}
+.dbtn:active{background:rgba(255,255,255,.18)}
+.dbtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dbtn--today{padding:0 13px;font-size:.82rem;font-weight:700}
+.dfield{
+  position:relative;height:40px;border-radius:12px;overflow:hidden;
+  background:rgba(255,255,255,.1);border:1px solid transparent;
+  display:flex;align-items:center;justify-content:center;
+}
+.dfield:active{background:rgba(255,255,255,.16)}
+.dfield input{
+  position:absolute;inset:0;width:100%;height:100%;
+  opacity:0;border:0;padding:0;margin:0;font-size:16px;
+  -webkit-appearance:none;appearance:none;cursor:pointer;
+}
+.dlabel{
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.98rem;font-weight:700;
+  letter-spacing:.01em;pointer-events:none;font-variant-numeric:tabular-nums;
+}
+.dlabel .dw{font-family:Pretendard,sans-serif;font-weight:600;opacity:.7;margin-left:5px;font-size:.82rem}
+
+/* ── 세션 목적 칩 (상단 밴드) ─────────────── */
+.purposerow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px;max-width:560px}
+.purposerow .plab{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.56rem;font-weight:800;letter-spacing:.08em;
+  color:rgba(243,245,247,.5);margin-right:1px;
+}
+.pchip{
+  flex:0 0 auto;height:28px;padding:0 7px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--band-line);background:rgba(255,255,255,.06);color:rgba(243,245,247,.84);
+  font-size:.7rem;font-weight:700;-webkit-tap-highlight-color:transparent;
+  display:inline-flex;align-items:center;transition:background-color .12s ease, color .12s ease;
+}
+.pchip:active{background:rgba(255,255,255,.2)}
+.pchip.on{background:var(--volt);border-color:var(--volt);color:var(--volt-ink);font-weight:800}
+
+/* ── 본문 ───────────────────────────────── */
+.main{padding:12px 14px 0;display:flex;flex-direction:column;gap:11px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px 13px 14px;box-shadow:var(--shadow);min-width:0;
+}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;min-width:0}
+.ch{
+  font-family:"Black Han Sans",Pretendard,sans-serif;font-size:1rem;font-weight:400;
+  letter-spacing:-.01em;display:flex;align-items:center;gap:7px;min-width:0;
+}
+.ch .cnt{font-family:"JetBrains Mono",Pretendard,monospace;font-size:.7rem;color:var(--ink-2);font-weight:400;letter-spacing:0}
+.ghostbtn{
+  flex:0 0 auto;height:32px;padding:0 11px;border-radius:9px;cursor:pointer;
+  border:1.5px dashed var(--line-strong);background:transparent;
+  color:var(--ink-2);font-size:.78rem;font-weight:700;
+  -webkit-tap-highlight-color:transparent;
+}
+.ghostbtn:active{background:var(--volt);color:var(--volt-ink);border-style:solid;border-color:var(--ink)}
+
+.mglabel{
+  font-size:.68rem;font-weight:700;letter-spacing:.06em;color:var(--ink-2);
+  margin:2px 0 6px;display:flex;align-items:center;gap:6px;
+}
+.mglabel::before{content:"";width:5px;height:5px;background:var(--volt);border:1px solid var(--ink);border-radius:2px;flex:0 0 auto}
+
+.chiprow{
+  display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;
+  padding:2px 2px 7px;margin:0 -2px;min-width:0;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  scroll-snap-type:x proximity;
+}
+.chiprow::-webkit-scrollbar{display:none}
+
+.mchip{
+  flex:0 0 auto;scroll-snap-align:start;
+  display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;
+  min-height:48px;padding:6px 12px 7px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;
+  transition:transform .06s ease, background-color .12s ease;
+}
+.mchip .mtime{
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.6rem;font-weight:700;
+  letter-spacing:.04em;opacity:.55;line-height:1.25;font-variant-numeric:tabular-nums;
+}
+.mchip .mname{font-size:.9rem;font-weight:700;line-height:1.25;white-space:nowrap}
+.mchip--plain{justify-content:center}
+.mchip--plain .mname{font-size:.88rem}
+.mchip.on{background:var(--volt);border-color:var(--ink);color:var(--volt-ink);box-shadow:0 2px 0 var(--ink)}
+.mchip.on .mtime{opacity:.7}
+.mchip:active{transform:translateY(1px)}
+
+.addform{display:flex;gap:7px;align-items:center;margin-top:8px}
+.addform[hidden]{display:none}
+.field{
+  flex:1 1 auto;min-width:0;height:44px;border-radius:11px;
+  border:1.5px solid var(--line-strong);background:var(--bg);color:var(--ink);
+  padding:0 12px;font-size:16px;font-family:inherit;
+  -webkit-appearance:none;appearance:none;
+}
+.field::placeholder{color:var(--ink-2);opacity:.7}
+.field:focus{border-color:var(--ink);outline:none;background:var(--card)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:44px;padding:0 15px;border-radius:11px;font-size:.9rem;font-weight:700;
+  border:1.5px solid var(--line-strong);background:var(--card);color:var(--ink);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:none;
+  transition:transform .06s ease, background-color .12s ease;
+}
+.btn:active{transform:translateY(1px)}
+.btn--sm{height:40px;padding:0 13px;font-size:.84rem}
+.btn--primary{background:var(--volt);border-color:var(--ink);color:var(--volt-ink);box-shadow:0 2px 0 var(--ink)}
+.btn--soft{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn--ghost{background:transparent;border-style:dashed;color:var(--ink-2)}
+.iconbtn{
+  flex:0 0 auto;width:40px;height:40px;border-radius:10px;cursor:pointer;
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink-2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:1rem;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ── 지난 기록 배너 ─────────────────────── */
+.lastrec{
+  display:flex;align-items:center;gap:11px;min-width:0;
+  padding:11px 13px;border-radius:14px;
+  border:1px solid var(--line);border-left:4px solid var(--volt);
+  background:var(--card);box-shadow:var(--shadow);
+  cursor:pointer;text-align:left;width:100%;
+  -webkit-tap-highlight-color:transparent;
+}
+.lastrec:active{background:var(--bg)}
+.lastrec[hidden]{display:none}
+.lastrec .lbody{min-width:0;flex:1 1 auto}
+.lastrec .ltop{
+  font-size:.66rem;font-weight:700;letter-spacing:.05em;color:var(--ink-2);
+  display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap;
+}
+.lastrec .ltop .ldate{font-family:"JetBrains Mono",Pretendard,monospace;letter-spacing:.02em}
+.lastrec .lmain{
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:1rem;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lastrec .lmain .ex{font-family:Pretendard,sans-serif;font-weight:700;font-size:.9rem}
+.lastrec .lgo{
+  flex:0 0 auto;font-size:.72rem;font-weight:800;color:var(--volt-ink);
+  background:var(--volt);border:1.5px solid var(--ink);border-radius:9px;
+  padding:7px 10px;white-space:nowrap;
+}
+.lastrec--empty{cursor:default;border-left-color:var(--line);box-shadow:none;background:transparent;padding:10px 12px}
+.lastrec--empty .lmain{font-family:Pretendard,sans-serif;font-size:.82rem;font-weight:600;color:var(--ink-2)}
+
+/* ── 입력 패널 ──────────────────────────── */
+.block + .block,.block--sep{margin-top:15px;padding-top:14px;border-top:1px dashed var(--line)}
+.blabel{
+  display:flex;align-items:baseline;gap:7px;margin-bottom:9px;
+  font-size:.72rem;font-weight:800;letter-spacing:.1em;color:var(--ink);
+  font-family:"JetBrains Mono",Pretendard,monospace;
+}
+.blabel::before{content:"";width:7px;height:7px;background:var(--volt);border:1.5px solid var(--ink);border-radius:2px;transform:translateY(-1px)}
+.blabel em{font-style:normal;font-weight:600;letter-spacing:0;color:var(--ink-2);font-size:.72rem}
+
+.blockhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.blockhead .blabel{margin-bottom:0}
+.sbtn{
+  flex:0 0 auto;height:27px;padding:0 9px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line-strong);background:transparent;color:var(--ink-2);
+  font-size:.7rem;font-weight:800;display:inline-flex;align-items:center;gap:4px;
+  -webkit-tap-highlight-color:transparent;
+}
+.sbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.sbtn.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sbtn.on svg{stroke:var(--card)}
+.exsearch{margin:0 0 9px}
+.exsearch[hidden]{display:none}
+
+/* ── 직전 기록 자동 프리필 ──────────────── */
+.prevline{
+  display:flex;align-items:center;gap:7px;width:100%;min-width:0;margin:0 0 12px;
+  padding:8px 10px;border-radius:11px;cursor:pointer;text-align:left;
+  border:1px dashed var(--line-strong);background:var(--bg);color:var(--ink);
+  -webkit-tap-highlight-color:transparent;
+}
+.prevline[hidden]{display:none}
+.prevline:active{background:var(--card);border-color:var(--ink)}
+.prevline .plab{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.64rem;font-weight:800;letter-spacing:.04em;
+  background:var(--volt);color:var(--volt-ink);border:1px solid var(--ink);border-radius:6px;padding:2px 6px;
+}
+.prevline .pval{
+  flex:1 1 auto;min-width:0;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.9rem;font-weight:700;font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.prevline .pdate{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.66rem;color:var(--ink-2);font-weight:700;
+}
+.prevline .pgo{
+  flex:0 0 auto;font-size:.64rem;font-weight:800;color:var(--ink-2);
+  border:1px solid var(--line-strong);border-radius:6px;padding:2px 6px;
+}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.chip{
+  flex:0 0 auto;height:39px;padding:0 13px;border-radius:11px;cursor:pointer;
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  font-size:.88rem;font-weight:650;display:inline-flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .06s ease, background-color .12s ease;
+}
+.chip:active{transform:translateY(1px)}
+.chip.on{background:var(--volt);border-color:var(--ink);color:var(--volt-ink);box-shadow:0 2px 0 var(--ink)}
+.chip--add{border-style:dashed;color:var(--ink-2);font-weight:700}
+
+.chips--quick{margin-top:8px;gap:6px}
+.chips--quick .chip{
+  height:34px;padding:0 10px;font-size:.82rem;font-weight:700;
+  font-family:"JetBrains Mono",Pretendard,monospace;
+}
+.chips--quick .chip.on{box-shadow:0 2px 0 var(--ink)}
+
+.stepper{display:grid;grid-template-columns:56px 56px minmax(0,1fr) 56px 56px;gap:6px;align-items:stretch}
+.stepper--reps{grid-template-columns:56px minmax(0,1fr) 56px}
+.step{
+  height:58px;border-radius:12px;cursor:pointer;
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.9rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .1s ease, transform .06s ease;
+}
+.step:active{background:var(--volt);border-color:var(--ink);color:var(--volt-ink);transform:translateY(1px)}
+.readout{
+  min-width:0;height:58px;border-radius:12px;cursor:pointer;padding:0 4px;
+  border:1.5px solid var(--readout-line);background:var(--band);color:var(--band-ink);
+  display:flex;align-items:baseline;justify-content:center;gap:3px;
+  -webkit-tap-highlight-color:transparent;overflow:hidden;
+}
+.readout b{
+  font-family:"JetBrains Mono",Pretendard,monospace;font-weight:700;
+  font-size:1.66rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+.readout i{font-style:normal;font-size:.68rem;font-weight:700;opacity:.55;letter-spacing:.02em}
+.readout.is-bw b{font-family:Pretendard,sans-serif;font-size:1.24rem;letter-spacing:0}
+.readout.is-bw i{display:none}
+.readout input{
+  width:100%;height:100%;border:0;background:transparent;color:inherit;text-align:center;
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:1.6rem;font-weight:700;
+  outline:none;-webkit-appearance:none;appearance:none;padding:0;
+}
+.readout.flash{animation:flash .5s ease}
+@keyframes flash{
+  0%{background:var(--volt);color:var(--volt-ink)}
+  100%{background:var(--band);color:var(--band-ink)}
+}
+
+.tag{
+  flex:0 0 auto;height:35px;padding:0 13px;border-radius:999px;cursor:pointer;
+  border:1.5px dashed var(--line-strong);background:transparent;color:var(--ink-2);
+  font-size:.82rem;font-weight:700;
+  display:inline-flex;align-items:center;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .1s ease, color .1s ease;
+}
+.tag:active{transform:scale(.98)}
+.tag.on{background:var(--ink);border-style:solid;border-color:var(--ink);color:var(--card)}
+.tag[data-kind="good"].on{background:var(--volt);border-color:var(--ink);color:var(--volt-ink)}
+.tag[data-kind="warn"].on{background:var(--warn-bg);border-color:currentColor;color:var(--warn)}
+.memo{
+  width:100%;margin-top:9px;height:44px;border-radius:11px;
+  border:1.5px solid var(--line);background:var(--bg);color:var(--ink);
+  padding:0 12px;font-size:16px;font-family:inherit;
+  -webkit-appearance:none;appearance:none;
+}
+.memo::placeholder{color:var(--ink-2);opacity:.65}
+.memo:focus{border-color:var(--ink);outline:none;background:var(--card)}
+
+/* ── 기록 방식 세그먼트 (단일 · 묶음 · 드롭) ── */
+.modeseg{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+  padding:4px;margin-bottom:11px;
+  border:1.5px solid var(--line-strong);border-radius:12px;background:var(--bg);
+}
+.modeseg button{
+  height:34px;border-radius:9px;border:1.5px solid transparent;background:transparent;
+  color:var(--ink-2);font-size:.84rem;font-weight:800;cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+}
+.modeseg button:active{background:var(--card)}
+.modeseg button.on{
+  background:var(--volt);color:var(--volt-ink);border-color:var(--ink);
+  box-shadow:0 2px 0 var(--ink);
+}
+
+.panelhint{margin:2px 0 0;font-size:.74rem;line-height:1.55;color:var(--ink-2)}
+.panelhint b{color:var(--ink)}
+.panelhint em{font-style:normal;font-family:"JetBrains Mono",Pretendard,monospace;font-weight:700;color:var(--ink)}
+
+/* ── 묶음 종목 줄 ───────────────────────── */
+.crow{
+  border:1.5px solid var(--line);border-radius:12px;background:var(--bg);
+  padding:8px 9px 9px;min-width:0;
+}
+.crow + .crow{margin-top:7px}
+.crowtop{display:flex;align-items:center;gap:7px;min-width:0;margin-bottom:7px}
+.ordb{
+  flex:0 0 22px;width:22px;height:22px;border-radius:50%;
+  background:var(--volt);border:1.5px solid var(--ink);color:var(--volt-ink);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:800;line-height:1;
+}
+.crowname{
+  flex:1 1 auto;min-width:0;font-size:.9rem;font-weight:800;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.crowdel{
+  flex:0 0 auto;width:28px;height:28px;border-radius:8px;padding:0;
+  border:1px solid var(--line);background:var(--card);color:var(--ink-2);
+  font-size:.78rem;line-height:1;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+}
+.crowdel:active{background:var(--bg);color:var(--ink)}
+.mini{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:6px;min-width:0}
+.mstep{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:3px;align-items:center;min-width:0}
+.mstep button{
+  height:38px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.9rem;font-weight:700;padding:0;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.mstep button:active{background:var(--volt);border-color:var(--ink);color:var(--volt-ink)}
+.mval{
+  height:38px;border-radius:9px;border:1.5px solid var(--readout-line);
+  background:var(--band);color:var(--band-ink);
+  display:flex;align-items:center;justify-content:center;gap:2px;
+  min-width:0;padding:0 2px;overflow:hidden;cursor:pointer;
+  font-family:"JetBrains Mono",Pretendard,monospace;font-weight:700;font-size:.92rem;
+  font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;
+}
+.mval b{font-size:.92rem;font-weight:700}
+.mval i{font-style:normal;font-size:.58rem;font-weight:700;opacity:.55}
+.mval input{
+  width:100%;height:100%;border:0;background:transparent;color:inherit;text-align:center;
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:16px;font-weight:700;
+  padding:0;outline:none;-webkit-appearance:none;appearance:none;
+}
+.chip .ord{font-size:.8rem;margin-right:4px;opacity:.9}
+
+/* ── 드롭 단계 ──────────────────────────── */
+.drow{
+  border:1.5px solid var(--line);border-radius:12px;background:var(--bg);
+  padding:8px 9px 9px;min-width:0;
+}
+.drow + .drow{margin-top:7px}
+.drowtop{display:flex;align-items:center;gap:7px;margin-bottom:7px;min-width:0}
+.dstg{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.72rem;font-weight:800;letter-spacing:.03em;color:var(--ink);
+  background:var(--card);border:1.5px solid var(--line-strong);border-radius:7px;padding:3px 7px;
+}
+.dnote{
+  flex:1 1 auto;min-width:0;text-align:right;font-size:.68rem;font-weight:700;color:var(--ink-2);
+  font-family:"JetBrains Mono",Pretendard,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.addstagebtn{width:100%;margin-top:8px;border-style:dashed}
+.addstagebtn[hidden]{display:none}
+.dropsum{
+  margin-top:8px;text-align:right;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.72rem;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;
+}
+
+/* ── 묶음 라운드 기록 블록 ──────────────── */
+.circwrap{margin-bottom:13px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.circblock{
+  border:1px solid var(--line);border-left:4px solid var(--volt);border-radius:12px;
+  background:var(--bg);padding:9px 10px 8px;min-width:0;
+}
+.circblock + .circblock{margin-top:8px}
+.circblock.is-new{border-left-color:var(--ink)}
+.circhead{display:flex;align-items:center;gap:7px;margin-bottom:4px;min-width:0}
+.csetbadge{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.68rem;font-weight:800;letter-spacing:.02em;
+  background:var(--volt);color:var(--volt-ink);border:1.5px solid var(--ink);
+  border-radius:7px;padding:3px 7px;
+}
+.circmeta{
+  flex:1 1 auto;min-width:0;font-size:.7rem;font-weight:700;color:var(--ink-2);
+  font-family:"JetBrains Mono",Pretendard,monospace;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.circhead .setacts{margin-top:0}
+.circrow{display:flex;align-items:baseline;gap:7px;padding:3px 0;min-width:0}
+.circrow .ordb{flex:0 0 18px;width:18px;height:18px;font-size:.66rem;background:transparent}
+.circex{
+  flex:1 1 auto;min-width:0;font-size:.84rem;font-weight:700;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.circwt{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.84rem;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.setline.is-drop{font-size:.82rem;line-height:1.5}
+.setline .arr{opacity:.45;font-size:.8rem}
+.dropmk{
+  font-family:Pretendard,sans-serif;font-size:.66rem;font-weight:800;color:var(--ink-2);
+  border:1px solid var(--line-strong);border-radius:5px;padding:1px 4px;margin-left:3px;
+  vertical-align:1px;white-space:nowrap;
+}
+
+/* ── 기록 리스트 ────────────────────────── */
+.totals{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.74rem;font-weight:700;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.recbody{min-width:0}
+.exgroup + .exgroup{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line)}
+.exhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px;min-width:0}
+.exname{font-family:"Black Han Sans",Pretendard,sans-serif;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exsum{flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;font-size:.7rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.setrow{display:flex;align-items:flex-start;gap:9px;padding:6px 0;min-width:0}
+.plate{
+  flex:0 0 26px;height:26px;border-radius:50%;
+  border:2px solid var(--line-strong);color:var(--ink-2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.7rem;font-weight:700;
+  font-variant-numeric:tabular-nums;margin-top:1px;
+  transition:background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.setrow.is-new .plate{background:var(--volt);border-color:var(--ink);color:var(--volt-ink)}
+.setmain{flex:1 1 auto;min-width:0}
+.setline{
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.94rem;font-weight:700;
+  font-variant-numeric:tabular-nums;line-height:1.3;
+}
+.setline .bw{font-family:Pretendard,sans-serif;font-size:.88rem}
+.settags{font-size:.72rem;color:var(--ink-2);font-weight:600;margin-top:1px;line-height:1.35}
+.settags .w{color:var(--warn)}
+.rirmk{
+  display:inline-block;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.62rem;font-weight:800;color:var(--ink);
+  border:1px solid var(--line-strong);border-radius:5px;padding:0 4px;
+  margin-left:5px;vertical-align:1px;white-space:nowrap;
+}
+.setmemo{
+  font-size:.76rem;color:var(--ink-2);margin-top:2px;line-height:1.4;
+  overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.setacts{flex:0 0 auto;display:flex;gap:4px;margin-top:-2px}
+.icn{
+  width:32px;height:32px;border-radius:9px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--ink-2);
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+  -webkit-tap-highlight-color:transparent;
+}
+.icn:active{background:var(--bg);color:var(--ink)}
+.icn svg{width:15px;height:15px;display:block}
+
+.empty{
+  text-align:center;padding:22px 12px 20px;border:1.5px dashed var(--line);
+  border-radius:13px;color:var(--ink-2);
+}
+.empty svg{width:52px;height:26px;opacity:.35;margin-bottom:8px}
+.empty p{margin:0;font-size:.86rem;font-weight:700;color:var(--ink)}
+.empty small{display:block;margin-top:5px;font-size:.76rem;color:var(--ink-2);line-height:1.5}
+
+.rectools{display:flex;gap:8px;margin-top:14px;padding-top:13px;border-top:1px dashed var(--line)}
+.rectools .btn{flex:1 1 0;min-width:0;font-size:.84rem;padding:0 8px;white-space:nowrap}
+.rectools a.btn{flex:1 1 0}
+
+/* ── 내보내기 ───────────────────────────── */
+.expbox{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line)}
+.explabel{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.68rem;font-weight:800;
+  letter-spacing:.09em;color:var(--ink-2);
+}
+.explabel .expt{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px}
+.explabel .expt::before{content:"";width:5px;height:5px;background:var(--volt);border:1px solid var(--ink);border-radius:2px;flex:0 0 auto}
+.expcount{
+  flex:1 1 auto;min-width:0;text-align:right;letter-spacing:0;font-weight:700;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.exprow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.btn--exp{
+  height:42px;padding:0 10px;gap:6px;font-size:.8rem;letter-spacing:-.01em;
+  border-style:solid;background:var(--card);color:var(--ink);min-width:0;
+}
+.btn--exp svg{
+  width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75;
+}
+.btn--exp span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn--exp:active{background:var(--volt);border-color:var(--ink);color:var(--volt-ink)}
+.expnote{margin:8px 0 0;font-size:.7rem;line-height:1.45;color:var(--ink-2)}
+
+/* ── 하단 고정 액션 ─────────────────────── */
+.actionbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  display:flex;gap:8px;align-items:stretch;
+  padding:11px 14px calc(11px + env(safe-area-inset-bottom));
+  background:var(--bg);border-top:1px solid var(--line);
+  box-shadow:0 -14px 24px -20px rgba(0,0,0,.55);
+}
+.abstack{display:flex;flex-direction:column;gap:7px;width:100%;max-width:620px;margin:0 auto;min-width:0}
+.abinner{display:flex;gap:8px;width:100%;min-width:0}
+
+/* ── 휴식 타이머 (컴팩트 인라인 바) ─────── */
+.restbar{
+  position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:5px;
+  padding:5px 8px;border-radius:11px;min-width:0;overflow:hidden;
+  border:1.5px solid var(--line);background:var(--card);
+  transition:background-color .15s ease, border-color .15s ease;
+}
+.restbar .rprog{
+  position:absolute;left:0;top:0;bottom:0;width:0%;
+  background:var(--volt);opacity:.2;pointer-events:none;
+  transition:width .22s linear;
+}
+.restbar[data-state="done"]{border-color:var(--ink);background:var(--volt);color:var(--volt-ink)}
+.restbar[data-state="done"] .rprog{opacity:0}
+.restbar[data-state="done"] .rlab{color:var(--volt-ink);opacity:.75}
+.restbar[data-state="done"] .rpresets button,
+.restbar[data-state="done"] .rbtn{border-color:rgba(18,22,10,.4);color:var(--volt-ink)}
+.restbar[data-state="done"] .rauto{border-color:rgba(18,22,10,.45);color:var(--volt-ink)}
+.restbar[data-state="done"] .rauto.on{background:var(--ink);color:var(--volt);border-color:var(--ink)}
+.rlab{
+  flex:0 0 auto;font-family:"JetBrains Mono",Pretendard,monospace;
+  font-size:.62rem;font-weight:800;letter-spacing:.05em;color:var(--ink-2);
+}
+.rtime{
+  flex:0 0 auto;min-width:43px;text-align:center;position:relative;z-index:1;
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.9rem;font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.rpresets{display:flex;gap:3px;flex:0 0 auto;position:relative;z-index:1}
+.rpresets button{
+  height:26px;min-width:29px;padding:0 6px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--line-strong);background:transparent;color:var(--ink-2);
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.68rem;font-weight:700;
+  -webkit-tap-highlight-color:transparent;
+}
+.rpresets button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.rbtn{
+  position:relative;z-index:1;height:26px;padding:0 8px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--line-strong);background:transparent;color:var(--ink);
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.68rem;font-weight:800;
+  -webkit-tap-highlight-color:transparent;
+}
+.rbtn[hidden]{display:none}
+.rbtn:active{background:var(--ink);color:var(--card)}
+.rbtn--go{background:var(--volt);border-color:var(--ink);color:var(--volt-ink)}
+.rbtn--go:active{background:var(--volt);color:var(--volt-ink)}
+.rspacer{flex:1 1 auto;min-width:0}
+.rauto{
+  flex:0 0 auto;position:relative;z-index:1;height:26px;padding:0 8px;border-radius:999px;cursor:pointer;
+  border:1px dashed var(--line-strong);background:transparent;color:var(--ink-2);
+  font-size:.66rem;font-weight:800;-webkit-tap-highlight-color:transparent;
+}
+.rauto.on{border-style:solid;background:var(--ink);color:var(--card);border-color:var(--ink)}
+.rauto .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:3px;vertical-align:1px;opacity:.85}
+.commit{
+  flex:1 1 auto;min-width:0;height:60px;border-radius:14px;cursor:pointer;
+  border:1.5px solid var(--ink);background:var(--volt);color:var(--volt-ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  box-shadow:0 3px 0 var(--ink);
+  transition:transform .07s ease, box-shadow .07s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.commit .cmain{font-family:"Black Han Sans",Pretendard,sans-serif;font-size:1.1rem;line-height:1.25;letter-spacing:-.01em}
+.commit .csub{
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.68rem;font-weight:700;
+  opacity:.7;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.commit:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.commit.flash{animation:commitflash .45s ease}
+@keyframes commitflash{
+  0%{background:var(--ink);color:var(--volt);box-shadow:0 3px 0 var(--ink)}
+  100%{background:var(--volt);color:var(--volt-ink)}
+}
+.clone{
+  flex:0 1 40%;min-width:104px;height:60px;border-radius:14px;cursor:pointer;
+  border:1.5px solid var(--ink);background:var(--card);color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .07s ease, background-color .1s ease;
+}
+.clone .kmain{font-family:"Black Han Sans",Pretendard,sans-serif;font-size:.84rem;line-height:1.25;white-space:nowrap}
+.clone .ksub{
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:.62rem;font-weight:700;
+  color:var(--ink-2);line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.clone:active{transform:translateY(2px);background:var(--bg)}
+.clone[hidden]{display:none}
+
+/* ── 토스트 / 시트 ──────────────────────── */
+.toast{
+  position:fixed;z-index:60;left:14px;right:14px;
+  bottom:calc(134px + env(safe-area-inset-bottom));
+  max-width:460px;margin:0 auto;
+  display:flex;align-items:center;gap:10px;
+  padding:12px 14px;border-radius:13px;
+  background:var(--toast-bg);color:var(--toast-ink);
+  border:1px solid var(--toast-line);
+  box-shadow:0 18px 30px -18px rgba(0,0,0,.8);
+  font-size:.86rem;font-weight:700;
+  animation:toastin .22s ease;
+}
+.toast[hidden]{display:none}
+.toast span{flex:1 1 auto;min-width:0}
+.toast .undo{
+  flex:0 0 auto;background:transparent;border:1.5px solid currentColor;color:var(--volt);
+  border-radius:8px;padding:5px 10px;font-size:.8rem;font-weight:800;cursor:pointer;
+}
+@keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.sheet{position:fixed;inset:0;z-index:70;background:rgba(6,8,11,.55);display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheetbox{
+  width:100%;max-width:620px;margin:0 auto;background:var(--card);
+  border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);
+}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.sheethead b{font-size:.92rem}
+#sheetText{
+  width:100%;height:150px;resize:none;border-radius:11px;padding:11px;
+  border:1.5px solid var(--line-strong);background:var(--bg);color:var(--ink);
+  font-family:"JetBrains Mono",Pretendard,monospace;font-size:16px;line-height:1.5;
+  -webkit-appearance:none;appearance:none;
+  -webkit-user-select:text;user-select:text;
+}
+.sheet .hint{margin:7px 0 10px;font-size:.74rem;line-height:1.5;color:var(--ink-2)}
+.sheet .hint.ok{color:var(--ink);font-weight:700}
+.sheetfoot{display:flex;gap:8px}
+
+/* ── 넓은 화면 ──────────────────────────── */
+@media (min-width:600px){
+  .main{padding:14px 20px 0}
+  .band{padding-left:20px;padding-right:20px}
+}
+@media (min-width:768px){
+  body{padding-bottom:16px}
+  .chiprow{flex-wrap:wrap;overflow:visible;padding-bottom:2px}
+  .main{padding:16px 24px 0;gap:14px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:14px;align-items:start}
+  .card{padding:16px 16px 17px}
+  .actionbar{
+    position:static;padding:14px 0 0;margin-top:15px;
+    border-top:1px dashed var(--line);box-shadow:none;background:transparent;
+  }
+  .abinner{max-width:none}
+  .abstack{max-width:none}
+  .commit{height:62px}
+  .toast{bottom:24px}
+  .cols .card--records{max-height:none}
+}
+@media (max-width:360px){
+  .stepper{grid-template-columns:46px 46px minmax(0,1fr) 46px 46px}
+  .stepper--reps{grid-template-columns:46px minmax(0,1fr) 46px}
+  .readout b{font-size:1.42rem}
+  .step{font-size:.82rem}
+  .chips--quick{gap:5px}
+  .chips--quick .chip{padding:0 9px;font-size:.8rem}
+  .rectools .btn{font-size:.78rem}
+  .btn--exp{font-size:.76rem;padding:0 8px;gap:5px}
+  .rpresets button{min-width:26px;padding:0 4px;font-size:.64rem}
+  .rbtn{padding:0 6px;font-size:.64rem}
+  .rauto{padding:0 6px;font-size:.62rem}
+  .rtime{font-size:.84rem;min-width:38px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+
+/* ── 설치 안내 ──────────────────────────── */
+.installhelp{
+  margin:0 4px 20px;border:1px dashed var(--line-strong);border-radius:12px;
+  padding:0 12px;font-size:.74rem;color:var(--ink-2);line-height:1.55;
+}
+.installhelp summary{cursor:pointer;padding:9px 0;font-weight:700;color:var(--ink);list-style:none}
+.installhelp summary::-webkit-details-marker{display:none}
+.installhelp summary::before{content:"＋ ";color:var(--ink-2)}
+.installhelp[open] summary::before{content:"− "}
+.installhelp .hl{padding:7px 0;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.installhelp .hl b{color:var(--ink);flex:0 0 auto}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="band">
+    <div class="bandtop">
+      <h1 class="brand"><span class="b3">3초</span><span class="brest">운동일지</span></h1>
+      <div class="stamp" id="stamp">오늘 0세트</div>
+    </div>
+    <div class="datenav">
+      <button class="dbtn" id="prevDay" aria-label="전날" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 8.5 12l6 5.5"/></svg></button>
+      <div class="dfield">
+        <span class="dlabel" id="dateLabel"></span>
+        <input type="date" id="dateInput" aria-label="날짜 선택">
+      </div>
+      <button class="dbtn" id="nextDay" aria-label="다음날" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15.5 12l-6 5.5"/></svg></button>
+      <button class="dbtn dbtn--today" id="todayBtn">오늘</button>
+    </div>
+    <div class="purposerow" id="purposeRow" role="group" aria-label="세션 목적"></div>
+  </header>
+
+  <main class="main">
+
+    <!-- 회원 -->
+    <section class="card" aria-label="회원 선택">
+      <div class="cardhead">
+        <h2 class="ch">회원 <span class="cnt" id="memberCount"></span></h2>
+        <button class="ghostbtn" id="addMemberBtn" type="button">＋ 회원 추가</button>
+      </div>
+      <div class="chiprow" id="rowDefault"></div>
+      <div id="rowCustomWrap" hidden>
+        <div class="mglabel">직접 추가한 회원</div>
+        <div class="chiprow" id="rowCustom"></div>
+      </div>
+      <div class="addform" id="addForm" hidden>
+        <input class="field" id="addInput" type="text" maxlength="20" placeholder="회원 이름" autocomplete="off" enterkeyhint="done">
+        <button class="btn btn--sm btn--primary" id="addConfirm" type="button">추가</button>
+        <button class="iconbtn" id="addCancel" type="button" aria-label="취소">✕</button>
+      </div>
+    </section>
+
+    <!-- 지난 기록 -->
+    <button class="lastrec" id="lastRec" type="button" hidden></button>
+
+    <div class="cols">
+      <!-- 입력 -->
+      <section class="card" aria-label="운동 기록 입력">
+        <div class="modeseg" id="modeSeg" role="group" aria-label="기록 방식">
+          <button type="button" data-mode="single" class="on" aria-pressed="true">단일</button>
+          <button type="button" data-mode="circuit" aria-pressed="false">묶음</button>
+          <button type="button" data-mode="drop" aria-pressed="false">드롭</button>
+        </div>
+        <div class="block">
+          <div class="blockhead">
+            <div class="blabel">종목</div>
+            <button class="sbtn" id="exSearchBtn" type="button" aria-pressed="false" aria-controls="exSearchWrap">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2"/><path d="M15.6 15.6 20 20"/></svg><span>검색</span>
+            </button>
+          </div>
+          <div class="exsearch" id="exSearchWrap" hidden>
+            <input class="field" id="exSearch" type="text" inputmode="search" maxlength="14" placeholder="종목 이름으로 찾기 (예: 턱걸이)" autocomplete="off" enterkeyhint="search" aria-label="종목 검색">
+          </div>
+          <div class="chips" id="exChips"></div>
+          <div class="addform" id="exForm" hidden>
+            <input class="field" id="exInput" type="text" maxlength="14" placeholder="종목 이름" autocomplete="off" enterkeyhint="done">
+            <button class="btn btn--sm btn--primary" id="exConfirm" type="button">확인</button>
+            <button class="iconbtn" id="exCancel" type="button" aria-label="취소">✕</button>
+          </div>
+        </div>
+
+        <div id="singlePanel">
+          <button class="prevline" id="prevLine" type="button" hidden></button>
+          <div class="block">
+            <div class="blabel">무게 <em>kg</em></div>
+            <div class="stepper" id="kgStepper">
+              <button class="step" data-dw="-5" type="button">−5</button>
+              <button class="step" data-dw="-2.5" type="button">−2.5</button>
+              <button class="readout" id="kgOut" type="button" aria-label="무게 직접 입력"></button>
+              <button class="step" data-dw="2.5" type="button">+2.5</button>
+              <button class="step" data-dw="5" type="button">+5</button>
+            </div>
+            <div class="chips chips--quick" id="kgChips"></div>
+          </div>
+
+          <div class="block">
+            <div class="blabel">횟수 <em>회</em></div>
+            <div class="stepper stepper--reps" id="repStepper">
+              <button class="step" data-dr="-1" type="button">−1</button>
+              <button class="readout" id="repOut" type="button" aria-label="횟수 직접 입력"></button>
+              <button class="step" data-dr="1" type="button">＋1</button>
+            </div>
+            <div class="chips chips--quick" id="repChips"></div>
+          </div>
+        </div>
+
+        <div id="circuitPanel" hidden>
+          <div class="block">
+            <div class="blabel">묶음 순서 <em>2~4종목</em></div>
+            <div id="circRows"></div>
+          </div>
+        </div>
+
+        <div id="dropPanel" hidden>
+          <div class="block">
+            <div class="blabel">드롭 단계 <em>2~5단</em></div>
+            <div id="dropRows"></div>
+            <button class="btn btn--sm addstagebtn" id="addStageBtn" type="button">＋ 단계 추가</button>
+            <div class="dropsum" id="dropSum"></div>
+          </div>
+        </div>
+
+        <div class="block block--sep">
+          <div class="blabel">RIR <em>여유도 · 선택</em></div>
+          <div class="chips" id="rirChips"></div>
+        </div>
+
+        <div class="block">
+          <div class="blabel">컨디션 · 메모</div>
+          <div class="chips" id="tagChips"></div>
+          <input class="memo" id="memoInput" type="text" maxlength="60" placeholder="한 줄 메모 (예: 마지막 세트 자세 무너짐)" autocomplete="off">
+        </div>
+
+        <div class="actionbar">
+          <div class="abstack">
+            <div class="restbar" id="restBar" data-state="idle" role="group" aria-label="휴식 타이머">
+              <div class="rprog" id="restProg"></div>
+              <span class="rlab" id="restLab">휴식</span>
+              <span class="rtime" id="restTime" role="timer" aria-live="off">1:30</span>
+              <div class="rpresets" id="restPresets">
+                <button type="button" data-rest="60">60</button>
+                <button type="button" data-rest="90">90</button>
+                <button type="button" data-rest="120">120</button>
+              </div>
+              <button class="rbtn" id="restAdd" type="button" hidden>+15s</button>
+              <button class="rbtn rbtn--go" id="restGo" type="button" aria-label="휴식 타이머 시작">▶</button>
+              <button class="rbtn" id="restStop" type="button" aria-label="휴식 타이머 중지" hidden>■</button>
+              <span class="rspacer"></span>
+              <button class="rauto on" id="restAuto" type="button" aria-pressed="true"><span class="dot"></span>자동</button>
+            </div>
+            <div class="abinner">
+              <button class="clone" id="cloneBtn" type="button" hidden></button>
+              <button class="commit" id="commitBtn" type="button"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 오늘 기록 -->
+      <section class="card" aria-label="오늘 기록">
+        <div class="cardhead">
+          <h2 class="ch">오늘 기록 <span class="cnt" id="recWho"></span></h2>
+          <div class="totals" id="totals">0세트</div>
+        </div>
+        <div class="recbody" id="recBody"></div>
+        <div class="rectools">
+          <button class="btn btn--soft" id="copyAllBtn" type="button">공유용 텍스트</button>
+          <button class="btn btn--ghost" id="jsonRestoreBtn" type="button">JSON 복원</button>
+        </div>
+        <div class="expbox">
+          <div class="explabel"><span class="expt">내보내기</span><span class="expcount" id="expCount"></span></div>
+          <div class="exprow">
+            <button class="btn btn--exp" id="csvBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M8 10.5 12 14.5 16 10.5"/><path d="M5 18.5h14"/></svg>
+              <span>CSV 내보내기</span>
+            </button>
+            <button class="btn btn--exp" id="jsonBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4H8a1.5 1.5 0 0 0-1.5 1.5V9c0 1.1-.7 1.7-1.7 1.7v.6c1 0 1.7.6 1.7 1.7v3.5A1.5 1.5 0 0 0 8 18h1.5"/><path d="M14.5 4H16a1.5 1.5 0 0 1 1.5 1.5V9c0 1.1.7 1.7 1.7 1.7v.6c-1 0-1.7.6-1.7 1.7v3.5A1.5 1.5 0 0 1 16 18h-1.5"/></svg>
+              <span>JSON 백업</span>
+            </button>
+          </div>
+          <p class="expnote">CSV는 엑셀·구글 시트에서 바로 열려요. JSON은 전체 기록을 되살릴 때 쓰는 백업 파일이에요.</p>
+        </div>
+      </section>
+    </div>
+
+    <p style="margin:2px 4px 10px;font-size:.7rem;line-height:1.5;color:var(--ink-2)">
+      기록은 이 브라우저(이 기기)에만 저장돼요. 서버로 보내지 않으니 기기를 바꾸거나 기록을 옮길 땐 위의 JSON 백업을 쓰고, 새 기기에서 JSON 복원을 눌러 주세요.
+    </p>
+    <details class="installhelp">
+      <summary>홈 화면에 앱처럼 추가하는 방법</summary>
+      <div class="hl"><b>아이폰 · 아이패드</b> Safari에서 이 페이지를 연 뒤 아래 공유 버튼 → <b>홈 화면에 추가</b> → 추가</div>
+      <div class="hl"><b>안드로이드</b> Chrome에서 이 페이지를 연 뒤 오른쪽 위 ⋮ → <b>앱 설치</b>(또는 홈 화면에 추가)</div>
+      <div class="hl"><b>컴퓨터</b> Chrome·Edge 주소창 오른쪽 설치 아이콘을 누르면 앱 창으로 열려요</div>
+    </details>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<input type="file" id="jsonRestoreInput" accept=".json,application/json" hidden>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetbox">
+    <div class="sheethead">
+      <b id="sheetTitle">공유용 텍스트</b>
+      <button class="iconbtn" id="sheetClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <textarea id="sheetText" readonly spellcheck="false"></textarea>
+    <p class="hint" id="sheetHint">길게 눌러 전체 선택한 뒤 복사하거나, 아래 복사 버튼을 눌러 주세요.</p>
+    <div class="sheetfoot">
+      <button class="btn btn--soft" id="sheetCopy" type="button" style="flex:1">복사하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── 기본값 ─────────────────────────────── */
+  // 초기 회원 목록은 샘플이다. ＋ 회원 추가로 자기 회원을 넣어 쓰면 된다.
+  var DEFAULT_MEMBERS = ['김민수', '이지은', '박준호'];
+  var EXERCISES = ['스쿼트', '데드리프트', '벤치프레스', '랫풀다운', '숄더프레스', '레그프레스', '덤벨로우', '런지', '플랭크'];
+  var TAG_DEFS = [
+    ['통증 없음', 'good'], ['무릎 주의', 'warn'], ['허리 주의', 'warn'],
+    ['어깨 주의', 'warn'], ['자세 좋음', 'good'], ['증량 성공', 'good']
+  ];
+  var KG_CHIPS = [['맨몸', 0], ['20', 20], ['40', 40], ['60', 60], ['80', 80], ['100', 100]];
+  var REP_CHIPS = [5, 8, 10, 12, 15, 20];
+  // NASM OPT 5단계 + 교정(CES) 관점의 세션 목적
+  var PURPOSE_DEFS = ['안정화', '근지구력', '근비대', '스트렝스', '파워', '교정'];
+  // RIR 3칩 — 선택하지 않으면 그대로 1탭 기록
+  var RIR_DEFS = [['여유 4+', 'good'], ['적당 2~3', ''], ['한계 0~1', 'warn']];
+  var REST_PRESETS = [60, 90, 120];
+
+  var LS = window.localStorage;
+  var SS = window.sessionStorage;
+  var UI_KEY = 's3s_ui';
+
+  /* ── 도우미 ─────────────────────────────── */
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var parseYmd = function (s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  var esc = function (s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var fmtN = function (n) {
+    n = Math.round(Number(n) * 10) / 10;
+    return Number.isInteger(n) ? String(n) : String(n);
+  };
+  var kgLabel = function (kg) { return Number(kg) > 0 ? fmtN(kg) : '맨몸'; };
+  var clamp = function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); };
+
+  /* ── 묶음 · 드롭 도우미 ─────────────────── */
+  var ORD = ['①', '②', '③', '④'];
+  // 한 세트의 볼륨: 드롭은 각 단 kg×reps의 합, 나머지는 kg×reps
+  function setVolume(s) {
+    if (!s) return 0;
+    if (s.setType === 'drop' && Array.isArray(s.drops) && s.drops.length) {
+      var v = 0;
+      s.drops.forEach(function (d) { v += (Number(d.kg) || 0) * (Number(d.reps) || 0); });
+      return v;
+    }
+    return (Number(s.kg) || 0) * (Number(s.reps) || 0);
+  }
+  function setVolumeAll(sets) {
+    var v = 0;
+    (sets || []).forEach(function (s) { v += setVolume(s); });
+    return v;
+  }
+  function newGroupId() {
+    return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  // 드롭 다음 단의 기본 무게: 직전 무게에서 20% 낮추고 2.5kg 단위로 반올림 (최소 0)
+  function suggestDropKg(kg) {
+    var p = Number(kg) || 0;
+    if (p <= 0) return 0;
+    var v = Math.round((p * 0.8) / 2.5) * 2.5;
+    if (v >= p) v = p - 2.5;
+    return clamp(Math.round(v * 10) / 10, 0, 500);
+  }
+  function dropLabel(drops) {
+    return (drops || []).map(function (d) { return kgLabel(d.kg) + '×' + fmtN(d.reps); }).join(' ▸ ');
+  }
+  // 공유용 글에는 화살표(→)로 단계를 이어 쓴다
+  function dropChain(drops) {
+    return (drops || []).map(function (d) { return kgLabel(d.kg) + '×' + fmtN(d.reps); }).join(' → ');
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var TODAY = ymd(new Date());
+
+  /* ── 상태 ───────────────────────────────── */
+  var UI = {
+    date: TODAY,
+    member: DEFAULT_MEMBERS[0],
+    ex: EXERCISES[0],
+    kg: 40,
+    reps: 10,
+    tags: [],
+    rir: '',
+    memo: '',
+    customEx: [],
+    mode: 'single',
+    circuit: [],
+    dropStages: [],
+    dropEx: '',
+    restAuto: true,
+    restSec: 90
+  };
+  var EX_QUERY = '';
+  var EX_SEARCH_OPEN = false;
+  var HAD_UI = false;
+  try {
+    var rawUI = SS.getItem(UI_KEY);
+    if (rawUI) {
+      HAD_UI = true;
+      var v = JSON.parse(rawUI);
+      if (v && typeof v === 'object') {
+        if (typeof v.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.date)) UI.date = v.date;
+        if (typeof v.member === 'string' && v.member) UI.member = v.member;
+        if (typeof v.ex === 'string' && v.ex) UI.ex = v.ex;
+        if (typeof v.kg === 'number' && isFinite(v.kg)) UI.kg = v.kg;
+        if (typeof v.reps === 'number' && isFinite(v.reps)) UI.reps = v.reps;
+        if (Array.isArray(v.tags)) UI.tags = v.tags.filter(function (t) { return typeof t === 'string'; });
+        if (typeof v.memo === 'string') UI.memo = v.memo;
+        if (typeof v.rir === 'string') UI.rir = v.rir;
+        if (typeof v.restAuto === 'boolean') UI.restAuto = v.restAuto;
+        if (isFinite(Number(v.restSec)) && Number(v.restSec) > 0) UI.restSec = Number(v.restSec);
+        if (Array.isArray(v.customEx)) UI.customEx = v.customEx.filter(function (t) { return typeof t === 'string'; });
+        if (v.mode === 'single' || v.mode === 'circuit' || v.mode === 'drop') UI.mode = v.mode;
+        if (Array.isArray(v.circuit)) {
+          UI.circuit = v.circuit.filter(function (it) {
+            return it && typeof it.ex === 'string' && it.ex;
+          }).slice(0, 4).map(function (it) {
+            return {
+              ex: it.ex,
+              kg: isFinite(Number(it.kg)) ? Number(it.kg) : 0,
+              reps: isFinite(Number(it.reps)) ? Number(it.reps) : 10
+            };
+          });
+        }
+        if (Array.isArray(v.dropStages)) {
+          UI.dropStages = v.dropStages.filter(function (st) {
+            return st && isFinite(Number(st.kg)) && isFinite(Number(st.reps));
+          }).slice(0, 5).map(function (st) { return { kg: Number(st.kg), reps: Number(st.reps) }; });
+        }
+        if (typeof v.dropEx === 'string') UI.dropEx = v.dropEx;
+      }
+    }
+  } catch (e) { /* 저장된 UI 상태를 못 읽으면 기본값으로 시작 */ }
+
+  function saveUI() {
+    try {
+      SS.setItem(UI_KEY, JSON.stringify({
+        date: UI.date, member: UI.member, ex: UI.ex, kg: UI.kg, reps: UI.reps,
+        tags: UI.tags, rir: UI.rir, memo: UI.memo, customEx: UI.customEx,
+        mode: UI.mode, circuit: UI.circuit, dropStages: UI.dropStages, dropEx: UI.dropEx,
+        restAuto: UI.restAuto, restSec: UI.restSec
+      }));
+    } catch (e) { /* 무시 */ }
+  }
+
+  /* ── 저장소 (읽기/쓰기) ─────────────────── */
+  function logKey(member, date) { return 'log_' + member + '_' + date; }
+
+  // 세션 목적은 log_ 키와 분리해 day_{회원}_{날짜} 에 JSON으로 저장한다
+  function dayKey(member, date) { return 'day_' + member + '_' + date; }
+
+  function readDayMeta(member, date) {
+    try {
+      var raw = LS.getItem(dayKey(member, date));
+      if (!raw) return {};
+      var v = JSON.parse(raw);
+      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+      return {};
+    } catch (e) { return {}; }
+  }
+
+  function writeDayMeta(member, date, meta) {
+    try {
+      if (meta && Object.keys(meta).length) LS.setItem(dayKey(member, date), JSON.stringify(meta));
+      else LS.removeItem(dayKey(member, date));
+      return true;
+    } catch (e) {
+      toast('세션 목적을 저장하지 못했어요');
+      return false;
+    }
+  }
+
+  // 모든 로그에서 종목별 사용 횟수 집계 (종목 빈도 정렬용)
+  function exCounts() {
+    var counts = {};
+    try {
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k || k.indexOf('log_') !== 0) continue;
+        var m = /^log_(.+)_(\d{4}-\d{2}-\d{2})$/.exec(k);
+        if (!m) continue;
+        var sets = readLog(m[1], m[2]);
+        for (var j = 0; j < sets.length; j++) {
+          var ex = sets[j] && sets[j].ex;
+          if (typeof ex === 'string' && ex) counts[ex] = (counts[ex] || 0) + 1;
+        }
+      }
+    } catch (e) { /* 무시 */ }
+    return counts;
+  }
+
+  function readLog(member, date) {
+    try {
+      var raw = LS.getItem(logKey(member, date));
+      if (!raw) return [];
+      var v = JSON.parse(raw);
+      if (Array.isArray(v)) return v.filter(Boolean);
+      if (v && Array.isArray(v.sets)) return v.sets.filter(Boolean);
+      return [];
+    } catch (e) { return []; }
+  }
+
+  function writeLog(member, date, sets) {
+    try {
+      LS.setItem(logKey(member, date), JSON.stringify(sets));
+      return true;
+    } catch (e) {
+      toast('저장 공간이 부족해 기록을 저장하지 못했어요');
+      return false;
+    }
+  }
+
+  function readCustom() {
+    try {
+      var v = JSON.parse(LS.getItem('members_custom') || '[]');
+      if (!Array.isArray(v)) return [];
+      return v.filter(function (n) { return typeof n === 'string' && n.trim(); });
+    } catch (e) { return []; }
+  }
+
+  function writeCustom(list) {
+    try { LS.setItem('members_custom', JSON.stringify(list)); } catch (e) { /* 무시 */ }
+  }
+
+  function customMembers() {
+    var base = {};
+    DEFAULT_MEMBERS.forEach(function (n) { base[n] = 1; });
+    return readCustom().filter(function (n) { return !base[n]; });
+  }
+
+  function allMembers() {
+    return DEFAULT_MEMBERS.concat(customMembers());
+  }
+
+  // 그 종목을 이 회원이 마지막으로 한 기록과 그 날짜 (오늘 → 지난 날짜 순)
+  function exerciseHistoryInfo(member, date, ex) {
+    var todays = readLog(member, date).filter(function (s) { return s.ex === ex; });
+    if (todays.length) return { date: date, set: todays[todays.length - 1] };
+    var best = null;
+    var prefix = 'log_' + member + '_';
+    try {
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k || k.indexOf(prefix) !== 0) continue;
+        var d = k.slice(prefix.length);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d >= date) continue;
+        var sets = readLog(member, d).filter(function (s) { return s.ex === ex; });
+        if (!sets.length) continue;
+        if (!best || d > best.date) best = { date: d, set: sets[sets.length - 1] };
+      }
+    } catch (e) { /* 무시 */ }
+    return best;
+  }
+
+  function exerciseHistory(member, date, ex) {
+    var info = exerciseHistoryInfo(member, date, ex);
+    return info ? info.set : null;
+  }
+
+  // 직전 세트의 무게·횟수를 입력 카드에 그대로 채운다
+  function applyPrevSet(info) {
+    if (!info || !info.set) return false;
+    var s = info.set;
+    UI.kg = clamp(Number(s.kg) || 0, 0, 500);
+    UI.reps = clamp(Math.round(Number(s.reps)) || UI.reps, 1, 99);
+    saveUI();
+    renderForm();
+    flashReadouts();
+    return true;
+  }
+
+  function flashReadouts() {
+    ['kgOut', 'repOut'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+      setTimeout(function () { el.classList.remove('flash'); }, 520);
+    });
+  }
+
+  function lastRecord(member, date) {
+    var best = null;
+    var prefix = 'log_' + member + '_';
+    try {
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k || k.indexOf(prefix) !== 0) continue;
+        var d = k.slice(prefix.length);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+        if (d >= date) continue;
+        var sets = readLog(member, d);
+        if (!sets.length) continue;
+        if (!best || d > best.date) best = { date: d, sets: sets };
+      }
+    } catch (e) { /* 무시 */ }
+    return best;
+  }
+
+  /* ── 토스트 ────────────────────────────── */
+  var toastEl = $('toast');
+  var toastTimer = null;
+  function hideToast() { toastEl.hidden = true; toastEl.innerHTML = ''; }
+  function toast(msg, undoFn) {
+    toastEl.innerHTML = '';
+    var s = document.createElement('span');
+    s.textContent = msg;
+    toastEl.appendChild(s);
+    if (typeof undoFn === 'function') {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'undo';
+      b.textContent = '되돌리기';
+      b.addEventListener('click', function () { undoFn(); hideToast(); });
+      toastEl.appendChild(b);
+    }
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, undoFn ? 6000 : 2400);
+  }
+
+  /* ── 날짜 표시 ─────────────────────────── */
+  function dateParts(dateStr) {
+    var d = parseYmd(dateStr);
+    return { d: d, md: (d.getMonth() + 1) + '.' + pad(d.getDate()), mdSlash: (d.getMonth() + 1) + '/' + pad(d.getDate()), dow: DOW[d.getDay()] };
+  }
+
+  function renderDate() {
+    var p = dateParts(UI.date);
+    $('dateLabel').innerHTML = p.md + '<span class="dw">' + p.dow + '</span>';
+    $('dateInput').value = UI.date;
+  }
+
+  // 상단 배지: 지금 보고 있는 회원·날짜의 세트 수
+  function renderStamp() {
+    var n = readLog(UI.member, UI.date).length;
+    var p = dateParts(UI.date);
+    $('stamp').textContent = (UI.date === TODAY ? '오늘 ' : p.md + ' ') + n + '세트';
+  }
+
+  /* ── 회원 렌더 ─────────────────────────── */
+  function memberChip(name, time) {
+    var on = name === UI.member;
+    return '<button type="button" class="mchip' + (time ? '' : ' mchip--plain') + (on ? ' on' : '') + '"' +
+      ' data-name="' + esc(name) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      (time ? '<span class="mtime">' + esc(time) + '</span>' : '') +
+      '<span class="mname">' + esc(name) + '</span></button>';
+  }
+
+  function renderMembers(scrollToSelected) {
+    $('rowDefault').innerHTML = DEFAULT_MEMBERS.map(function (n) { return memberChip(n, ''); }).join('');
+    var cs = customMembers();
+    $('rowCustomWrap').hidden = cs.length === 0;
+    $('rowCustom').innerHTML = cs.map(function (n) { return memberChip(n, ''); }).join('');
+    $('memberCount').textContent = '· ' + allMembers().length + '명';
+
+    if (scrollToSelected) {
+      var on = document.querySelector('.mchip.on');
+      if (on) {
+        try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) { /* 무시 */ }
+      }
+    }
+  }
+
+  /* ── 지난 기록 배너 ────────────────────── */
+  function setCoreText(s) {
+    if (!s) return '';
+    if (s.setType === 'drop' && Array.isArray(s.drops) && s.drops.length) return dropLabel(s.drops) + ' (드롭)';
+    return kgLabel(s.kg) + ' × ' + fmtN(s.reps) + '회';
+  }
+
+  function renderLast() {
+    var el = $('lastRec');
+    var last = lastRecord(UI.member, UI.date);
+    if (!last) {
+      var todayN = readLog(UI.member, UI.date).length;
+      el.hidden = false;
+      el.className = 'lastrec lastrec--empty';
+      el.removeAttribute('data-act');
+      el.innerHTML = '<div class="lbody"><div class="lmain">' + esc(UI.member) + ' 님 · ' +
+        (todayN ? '오늘 ' + todayN + '세트 기록 중 · 지난날 기록 없음' : '지난 기록 없음 (오늘이 첫 기록)') +
+        '</div></div>';
+      return;
+    }
+    var s = last.sets[last.sets.length - 1];
+    var p = dateParts(last.date);
+    el.hidden = false;
+    el.className = 'lastrec';
+    el.setAttribute('data-act', 'last');
+    el.innerHTML =
+      '<div class="lbody">' +
+        '<div class="ltop"><span class="ldate">' + p.mdSlash + ' (' + p.dow + ')</span><span>지난번 · ' + last.sets.length + '세트</span></div>' +
+        '<div class="lmain"><span class="ex">' + esc((s.setType === 'circuit' ? '묶음 R' + (s.round || 1) + ' · ' : '') + (s.ex || '')) + '</span> ' + setCoreText(s) + '</div>' +
+      '</div>' +
+      '<span class="lgo">불러오기</span>';
+  }
+
+  /* ── 입력 패널 ─────────────────────────── */
+  // 기본 종목 + 직접 입력한 종목 + 지난 기록에만 있는 종목을
+  // 사용 빈도(내림차순) → 기본 순서로 정렬해 돌려준다.
+  function exList() {
+    var counts = exCounts();
+    var base = EXERCISES.slice();
+    UI.customEx.forEach(function (x) {
+      if (typeof x === 'string' && x && base.indexOf(x) < 0) base.push(x);
+    });
+    Object.keys(counts).forEach(function (n) {
+      if (n && base.indexOf(n) < 0) base.push(n);
+    });
+    var idx = {};
+    base.forEach(function (n, i) { idx[n] = i; });
+    return base.slice().sort(function (a, b) {
+      var d = (counts[b] || 0) - (counts[a] || 0);
+      return d !== 0 ? d : idx[a] - idx[b];
+    });
+  }
+
+  // 칩으로 보여 줄 종목 — 기본 12개까지 (빈도 순). 고른 종목과 묶음 종목은 항상 보인다.
+  var EX_CHIP_CAP = 12;
+  function visibleExList() {
+    var all = exList();
+    if (all.length <= EX_CHIP_CAP) return all;
+    var top = all.slice(0, EX_CHIP_CAP);
+    if (UI.mode !== 'circuit' && all.indexOf(UI.ex) >= 0 && top.indexOf(UI.ex) < 0) {
+      top[top.length - 1] = UI.ex;
+    }
+    if (UI.mode === 'circuit') {
+      UI.circuit.forEach(function (it) {
+        if (top.indexOf(it.ex) < 0) top.push(it.ex);
+      });
+    }
+    return top;
+  }
+
+  // 종목 칩 — 빈도 순서 + 검색 필터
+  function renderExChips() {
+    var mode = UI.mode;
+    var q = EX_QUERY.trim();
+    var ql = q.toLowerCase();
+    var all = exList();
+    var list = q ? all.filter(function (n) { return String(n).toLowerCase().indexOf(ql) >= 0; }) : visibleExList();
+
+    var html = list.map(function (n) {
+      var ord = -1;
+      if (mode === 'circuit') {
+        for (var k = 0; k < UI.circuit.length; k++) { if (UI.circuit[k].ex === n) ord = k; }
+      }
+      var on = mode === 'circuit' ? (ord >= 0) : (n === UI.ex);
+      return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-ex="' + esc(n) + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        (ord >= 0 ? '<span class="ord">' + ORD[ord] + '</span>' : '') + esc(n) + '</button>';
+    }).join('');
+
+    if (q && all.indexOf(q) < 0) {
+      html += '<button type="button" class="chip chip--add" data-act="exnew" data-name="' + esc(q) + '">＋ ' + esc(q) + ' 추가</button>';
+    }
+    $('exChips').innerHTML = html + '<button type="button" class="chip chip--add" data-act="exmore">＋ 직접 입력</button>';
+
+    var sEl = $('exSearch');
+    if (sEl && document.activeElement !== sEl && sEl.value !== EX_QUERY) sEl.value = EX_QUERY;
+    $('exSearchWrap').hidden = !EX_SEARCH_OPEN;
+    var sBtn = $('exSearchBtn');
+    if (sBtn) {
+      sBtn.classList.toggle('on', EX_SEARCH_OPEN);
+      sBtn.setAttribute('aria-pressed', EX_SEARCH_OPEN ? 'true' : 'false');
+      var lbl = sBtn.querySelector('span');
+      if (lbl) lbl.textContent = EX_SEARCH_OPEN ? '닫기' : '검색';
+    }
+  }
+
+  // 직전 기록 배지 — 종목을 고르면 그 회원이 그 종목을 마지막으로 한 세트를 보여준다
+  function renderPrev() {
+    var el = $('prevLine');
+    if (!el) return;
+    if (UI.mode !== 'single') { el.hidden = true; el.innerHTML = ''; return; }
+    var info = exerciseHistoryInfo(UI.member, UI.date, UI.ex);
+    if (!info || !info.set) { el.hidden = true; el.innerHTML = ''; return; }
+    var s = info.set;
+    var core = kgLabel(s.kg) + ' × ' + fmtN(s.reps) + '회';
+    var p = dateParts(info.date);
+    el.hidden = false;
+    el.innerHTML = '<span class="plab">직전</span>' +
+      '<span class="pval">' + core + '</span>' +
+      '<span class="pdate">' + (info.date === UI.date ? '오늘' : p.md) + '</span>' +
+      '<span class="pgo">적용</span>';
+    el.setAttribute('aria-label', '직전 기록 ' + core + ' 불러오기');
+  }
+
+  // 세션 목적 6칩 (회원 · 날짜별 day_ 키에 저장)
+  function renderPurpose() {
+    var row = $('purposeRow');
+    if (!row) return;
+    var cur = readDayMeta(UI.member, UI.date).purpose || '';
+    row.innerHTML = '<span class="plab">목적</span>' + PURPOSE_DEFS.map(function (p) {
+      var on = p === cur;
+      return '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-p="' + esc(p) + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(p) + '</button>';
+    }).join('');
+  }
+
+  // RIR 3칩
+  function renderRir() {
+    $('rirChips').innerHTML = RIR_DEFS.map(function (d) {
+      var on = UI.rir === d[0];
+      return '<button type="button" class="tag' + (on ? ' on' : '') + '" data-rir="' + esc(d[0]) + '"' +
+        (d[1] ? ' data-kind="' + d[1] + '"' : '') +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(d[0]) + '</button>';
+    }).join('');
+  }
+
+  function renderForm() {
+    var mode = UI.mode;
+
+    Array.prototype.forEach.call(document.querySelectorAll('#modeSeg button'), function (b) {
+      var on = b.getAttribute('data-mode') === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('singlePanel').hidden = mode !== 'single';
+    $('circuitPanel').hidden = mode !== 'circuit';
+    $('dropPanel').hidden = mode !== 'drop';
+
+    renderExChips();
+    renderPrev();
+    renderRir();
+
+    if (mode === 'single') {
+      var kgOut = $('kgOut');
+      if (!kgOut.querySelector('input')) {
+        var bw = UI.kg <= 0;
+        kgOut.className = 'readout' + (bw ? ' is-bw' : '');
+        kgOut.innerHTML = '<b>' + (bw ? '맨몸' : fmtN(UI.kg)) + '</b><i>kg</i>';
+      }
+
+      var repOut = $('repOut');
+      if (!repOut.querySelector('input')) {
+        repOut.className = 'readout';
+        repOut.innerHTML = '<b>' + fmtN(UI.reps) + '</b><i>회</i>';
+      }
+
+      $('kgChips').innerHTML = KG_CHIPS.map(function (c) {
+        var on = Number(UI.kg) === c[1];
+        return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-kg="' + c[1] + '"' +
+          ' aria-pressed="' + (on ? 'true' : 'false') + '">' + c[0] + '</button>';
+      }).join('') + '<button type="button" class="chip chip--add" data-act="kgedit">직접</button>';
+
+      $('repChips').innerHTML = REP_CHIPS.map(function (n) {
+        var on = Number(UI.reps) === n;
+        return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-rep="' + n + '"' +
+          ' aria-pressed="' + (on ? 'true' : 'false') + '">' + n + '</button>';
+      }).join('') + '<button type="button" class="chip chip--add" data-act="repedit">직접</button>';
+    }
+
+    if (mode === 'circuit') renderCircuitRows();
+    if (mode === 'drop') { ensureDropStages(false); renderDropRows(); }
+
+    $('tagChips').innerHTML = TAG_DEFS.map(function (t) {
+      var on = UI.tags.indexOf(t[0]) >= 0;
+      return '<button type="button" class="tag' + (on ? ' on' : '') + '" data-tag="' + esc(t[0]) + '"' +
+        ' data-kind="' + t[1] + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + t[0] + '</button>';
+    }).join('');
+
+    var memo = $('memoInput');
+    if (document.activeElement !== memo && memo.value !== UI.memo) memo.value = UI.memo;
+
+    renderCTA();
+  }
+
+  /* ── 묶음 선택 줄 ───────────────────────── */
+  function renderCircuitRows() {
+    var rows = $('circRows');
+    if (!UI.circuit.length) {
+      rows.innerHTML = '<p class="panelhint">위 종목을 <b>2~4개 순서대로 탭</b>하면 <em>① ② ③</em> 번호가 붙어요.' +
+        '<br>종목마다 무게·횟수를 따로 맞추고, 아래 버튼으로 한 라운드를 통째로 기록해요.</p>';
+      return;
+    }
+    rows.innerHTML = UI.circuit.map(function (it, i) {
+      return '<div class="crow">' +
+        '<div class="crowtop">' +
+          '<span class="ordb">' + (ORD[i] || (i + 1)) + '</span>' +
+          '<span class="crowname">' + esc(it.ex) + '</span>' +
+          '<button type="button" class="crowdel" data-cact="rm" data-i="' + i + '" aria-label="' + esc(it.ex) + ' 빼기">✕</button>' +
+        '</div>' +
+        '<div class="mini">' +
+          '<div class="mstep">' +
+            '<button type="button" data-cact="kg-" data-i="' + i + '" aria-label="무게 2.5kg 줄이기">−</button>' +
+            '<button type="button" class="mval" data-cact="kgedit" data-i="' + i + '" aria-label="무게 직접 입력"><b>' +
+              (Number(it.kg) > 0 ? fmtN(it.kg) : '맨몸') + '</b><i>kg</i></button>' +
+            '<button type="button" data-cact="kg+" data-i="' + i + '" aria-label="무게 2.5kg 늘리기">＋</button>' +
+          '</div>' +
+          '<div class="mstep">' +
+            '<button type="button" data-cact="rep-" data-i="' + i + '" aria-label="횟수 1회 줄이기">−</button>' +
+            '<button type="button" class="mval" data-cact="repedit" data-i="' + i + '" aria-label="횟수 직접 입력"><b>' +
+              fmtN(it.reps) + '</b><i>회</i></button>' +
+            '<button type="button" data-cact="rep+" data-i="' + i + '" aria-label="횟수 1회 늘리기">＋</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ── 드롭 단계 ─────────────────────────── */
+  function ensureDropStages(force) {
+    if (force || UI.dropEx !== UI.ex || !UI.dropStages || !UI.dropStages.length) {
+      var hist = exerciseHistory(UI.member, UI.date, UI.ex);
+      var kg = hist ? Number(hist.kg) || 0 : Number(UI.kg) || 0;
+      var reps = hist ? Math.round(Number(hist.reps)) || 10 : Math.round(Number(UI.reps)) || 10;
+      UI.dropStages = [
+        { kg: kg, reps: reps },
+        { kg: suggestDropKg(kg), reps: clamp(reps + 2, 1, 99) }
+      ];
+      UI.dropEx = UI.ex;
+    }
+  }
+
+  function dropVolume() {
+    var v = 0;
+    (UI.dropStages || []).forEach(function (st) { v += (Number(st.kg) || 0) * (Number(st.reps) || 0); });
+    return v;
+  }
+
+  function renderDropRows() {
+    var rows = $('dropRows');
+    rows.innerHTML = UI.dropStages.map(function (st, i) {
+      var note = i === 0
+        ? '시작 무게'
+        : (Math.max(0, Math.round(((Number(UI.dropStages[i - 1].kg) || 0) - (Number(st.kg) || 0)) * 10) / 10)) + 'kg 감량';
+      return '<div class="drow">' +
+        '<div class="drowtop">' +
+          '<span class="dstg">' + (i + 1) + '단</span>' +
+          '<span class="dnote">' + esc(note) + '</span>' +
+          (UI.dropStages.length > 2
+            ? '<button type="button" class="crowdel" data-dact="rm" data-i="' + i + '" aria-label="' + (i + 1) + '단 빼기">✕</button>'
+            : '') +
+        '</div>' +
+        '<div class="mini">' +
+          '<div class="mstep">' +
+            '<button type="button" data-dact="kg-" data-i="' + i + '" aria-label="무게 2.5kg 줄이기">−</button>' +
+            '<button type="button" class="mval" data-dact="kgedit" data-i="' + i + '" aria-label="무게 직접 입력"><b>' +
+              (Number(st.kg) > 0 ? fmtN(st.kg) : '맨몸') + '</b><i>kg</i></button>' +
+            '<button type="button" data-dact="kg+" data-i="' + i + '" aria-label="무게 2.5kg 늘리기">＋</button>' +
+          '</div>' +
+          '<div class="mstep">' +
+            '<button type="button" data-dact="rep-" data-i="' + i + '" aria-label="횟수 1회 줄이기">−</button>' +
+            '<button type="button" class="mval" data-dact="repedit" data-i="' + i + '" aria-label="횟수 직접 입력"><b>' +
+              fmtN(st.reps) + '</b><i>회</i></button>' +
+            '<button type="button" data-dact="rep+" data-i="' + i + '" aria-label="횟수 1회 늘리기">＋</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    $('addStageBtn').hidden = UI.dropStages.length >= 5;
+    $('dropSum').textContent = '총 볼륨 ' + Math.round(dropVolume()).toLocaleString('ko-KR') + 'kg · ' + UI.dropStages.length + '단';
+  }
+
+  /* ── 같은 묶음의 직전 라운드 찾기 ──────── */
+  function lastCircuitGroup() {
+    var sets = readLog(UI.member, UI.date);
+    var map = {}, order = [];
+    sets.forEach(function (s, i) {
+      if (!s || s.setType !== 'circuit' || !s.groupId) return;
+      var g = map[s.groupId];
+      if (!g) { g = map[s.groupId] = { groupId: s.groupId, items: [], maxRound: 0 }; order.push(s.groupId); }
+      g.items.push({ s: s, i: i });
+      if ((s.round || 1) > g.maxRound) g.maxRound = s.round || 1;
+    });
+    if (!order.length) return null;
+    var last = map[order[order.length - 1]];
+    last.roundItems = last.items.filter(function (it) { return (it.s.round || 1) === last.maxRound; });
+    last.names = [];
+    last.roundItems.forEach(function (it) { if (last.names.indexOf(it.s.ex) < 0) last.names.push(it.s.ex); });
+    return last;
+  }
+
+  function nextCircuitRound() {
+    var last = lastCircuitGroup();
+    if (!last) return 1;
+    var names = UI.circuit.map(function (x) { return x.ex; });
+    return last.names.join('|') === names.join('|') ? last.maxRound + 1 : 1;
+  }
+
+  function lastDropSet() {
+    var sets = readLog(UI.member, UI.date);
+    for (var i = sets.length - 1; i >= 0; i--) {
+      if (sets[i] && sets[i].setType === 'drop' && Array.isArray(sets[i].drops)) return sets[i];
+    }
+    return null;
+  }
+
+  function lastPlainSet(sets) {
+    for (var i = sets.length - 1; i >= 0; i--) {
+      var s = sets[i];
+      if (s && s.setType !== 'circuit' && s.setType !== 'drop') return s;
+    }
+    return null;
+  }
+
+  function renderCTA() {
+    var sets = readLog(UI.member, UI.date);
+    var btn = $('commitBtn');
+    var cloneBtn = $('cloneBtn');
+
+    if (UI.mode === 'circuit') {
+      var n = UI.circuit.length;
+      var round = nextCircuitRound();
+      btn.innerHTML =
+        '<span class="cmain">＋ R' + round + ' 라운드 기록</span>' +
+        '<span class="csub">' + (n >= 2
+          ? n + '종목 동시 · ' + UI.circuit.map(function (x) { return x.ex; }).join(' · ')
+          : '종목을 2~4개 골라 주세요') + '</span>';
+      var lastC = lastCircuitGroup();
+      if (lastC) {
+        cloneBtn.hidden = false;
+        cloneBtn.innerHTML =
+          '<span class="kmain">↻ 같은 라운드 더</span>' +
+          '<span class="ksub">R' + (lastC.maxRound + 1) + ' · ' + lastC.names.join(' · ') + '</span>';
+      } else {
+        cloneBtn.hidden = true;
+      }
+      return;
+    }
+
+    if (UI.mode === 'drop') {
+      btn.innerHTML =
+        '<span class="cmain">＋ 드롭 1세트 기록</span>' +
+        '<span class="csub">' + esc(UI.ex) + ' ' + dropLabel(UI.dropStages) + '</span>';
+      var lastD = lastDropSet();
+      if (lastD) {
+        cloneBtn.hidden = false;
+        cloneBtn.innerHTML =
+          '<span class="kmain">↻ 같은 드롭 더</span>' +
+          '<span class="ksub">' + esc(lastD.ex || '') + ' ' + dropLabel(lastD.drops) + '</span>';
+      } else {
+        cloneBtn.hidden = true;
+      }
+      return;
+    }
+
+    var nS = sets.filter(function (s) { return s.ex === UI.ex; }).length + 1;
+    btn.innerHTML =
+      '<span class="cmain">＋ ' + nS + '세트 기록</span>' +
+      '<span class="csub">' + esc(UI.member) + ' · ' + esc(UI.ex) + ' ' + kgLabel(UI.kg) + '×' + fmtN(UI.reps) + '</span>';
+
+    var lastSet = lastPlainSet(sets);
+    if (lastSet) {
+      cloneBtn.hidden = false;
+      cloneBtn.innerHTML =
+        '<span class="kmain">↻ 같은 무게 더</span>' +
+        '<span class="ksub">' + esc(lastSet.ex || '') + ' ' + kgLabel(lastSet.kg) + '×' + fmtN(lastSet.reps) + '</span>';
+    } else {
+      cloneBtn.hidden = true;
+    }
+  }
+
+  /* ── 기록 렌더 ─────────────────────────── */
+  var flashNext = -1;
+  var flashGroupKey = '';
+  var SVG_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
+  var SVG_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function renderRecords() {
+    var sets = readLog(UI.member, UI.date);
+    var body = $('recBody');
+    $('recWho').textContent = '· ' + UI.member;
+    renderStamp();
+
+    var vol = setVolumeAll(sets);
+    $('totals').textContent = sets.length ? (sets.length + '세트' + (vol > 0 ? ' · ' + Math.round(vol).toLocaleString('ko-KR') + 'kg' : '')) : '0세트';
+    renderExpCount();
+
+    if (!sets.length) {
+      body.innerHTML =
+        '<div class="empty">' +
+          '<svg viewBox="0 0 64 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
+            '<path d="M14 16h36"/><path d="M10 7v18M17 10v12M47 10v12M54 7v18"/>' +
+          '</svg>' +
+          '<p>아직 기록이 없어요</p>' +
+          '<small>종목 · 무게 · 횟수를 고르고<br>아래 버튼을 누르면 한 세트가 끝나요.</small>' +
+        '</div>';
+      flashNext = -1;
+      flashGroupKey = '';
+      return;
+    }
+
+    // 묶음 라운드 블록과 나머지 세트를 나눈다
+    var blocks = [], bIdx = {}, singles = [];
+    sets.forEach(function (s, i) {
+      if (s && s.setType === 'circuit' && s.groupId) {
+        var bkey = s.groupId + '#' + (s.round || 1);
+        if (bIdx[bkey] === undefined) {
+          bIdx[bkey] = blocks.length;
+          blocks.push({ key: bkey, groupId: s.groupId, round: s.round || 1, items: [] });
+        }
+        blocks[bIdx[bkey]].items.push({ s: s, i: i });
+      } else {
+        singles.push({ s: s, i: i });
+      }
+    });
+
+    var circHtml = blocks.map(function (b) {
+      var bv = 0;
+      b.items.forEach(function (it) { bv += setVolume(it.s); });
+      var tags = [];
+      var memo = '';
+      b.items.forEach(function (it) {
+        (Array.isArray(it.s.tags) ? it.s.tags : []).forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); });
+        if (!memo && it.s.memo) memo = it.s.memo;
+      });
+      var rows = b.items.map(function (it, n) {
+        return '<div class="circrow">' +
+          '<span class="ordb">' + (ORD[n] || (n + 1)) + '</span>' +
+          '<span class="circex">' + esc(it.s.ex || '기타') + '</span>' +
+          '<span class="circwt">' + (Number(it.s.kg) > 0 ? fmtN(it.s.kg) + 'kg' : '맨몸') + ' × ' + fmtN(it.s.reps) + '</span>' +
+        '</div>';
+      }).join('');
+      var rirTxt = '';
+      b.items.forEach(function (it) { if (!rirTxt && it.s.rir) rirTxt = it.s.rir; });
+      var extra = '';
+      if (tags.length || rirTxt) {
+        extra += '<div class="settags">' + tags.map(esc).join(' · ') +
+          (rirTxt ? '<span class="rirmk">RIR ' + esc(rirTxt) + '</span>' : '') + '</div>';
+      }
+      if (memo) extra += '<div class="setmemo">' + esc(memo) + '</div>';
+      return '<div class="circblock' + (flashGroupKey === b.key ? ' is-new' : '') + '">' +
+        '<div class="circhead">' +
+          '<span class="csetbadge">묶음 R' + b.round + '</span>' +
+          '<span class="circmeta">' + b.items.length + '종목 · ' + Math.round(bv).toLocaleString('ko-KR') + 'kg</span>' +
+          '<div class="setacts">' +
+            '<button type="button" class="icn" data-copyg="' + esc(b.groupId + '|' + b.round) + '" aria-label="이 라운드 복사">' + SVG_COPY + '</button>' +
+            '<button type="button" class="icn" data-delg="' + esc(b.groupId + '|' + b.round) + '" aria-label="이 라운드 삭제">' + SVG_X + '</button>' +
+          '</div>' +
+        '</div>' + rows + extra +
+      '</div>';
+    }).join('');
+
+    // 단일 · 드롭 세트는 종목별로 묶는다
+    var groups = [];
+    var idx = {};
+    singles.forEach(function (it) {
+      var ex = it.s.ex || '기타';
+      if (idx[ex] === undefined) { idx[ex] = groups.length; groups.push({ ex: ex, items: [] }); }
+      groups[idx[ex]].items.push(it);
+    });
+
+    var singleHtml = groups.map(function (g) {
+      var gv = 0;
+      g.items.forEach(function (it) { gv += setVolume(it.s); });
+      var head = '<div class="exhead"><span class="exname">' + esc(g.ex) + '</span>' +
+        (groups.length > 1 ? '<span class="exsum">' + g.items.length + '세트' + (gv > 0 ? ' · ' + Math.round(gv).toLocaleString('ko-KR') + 'kg' : '') + '</span>' : '') + '</div>';
+      var rows = g.items.map(function (it, n) {
+        var s = it.s;
+        var tags = (Array.isArray(s.tags) ? s.tags : []).map(function (t) {
+          var kind = 'good';
+          TAG_DEFS.forEach(function (d) { if (d[0] === t) kind = d[1]; });
+          return '<span class="' + (kind === 'warn' ? 'w' : '') + '">' + esc(t) + '</span>';
+        }).join(' · ');
+        var rir = s.rir ? '<span class="rirmk">RIR ' + esc(s.rir) + '</span>' : '';
+        var isDrop = s.setType === 'drop' && Array.isArray(s.drops) && s.drops.length;
+        var kgPart;
+        if (isDrop) {
+          kgPart = s.drops.map(function (d) {
+            return Number(d.kg) > 0
+              ? '<b>' + fmtN(d.kg) + '</b>×<b>' + fmtN(d.reps) + '</b>'
+              : '<span class="bw">맨몸</span>×<b>' + fmtN(d.reps) + '</b>';
+          }).join('<span class="arr"> ▸ </span>') + '<span class="dropmk">드롭</span>';
+        } else {
+          kgPart = Number(s.kg) > 0
+            ? '<b>' + fmtN(s.kg) + '</b>kg × <b>' + fmtN(s.reps) + '</b>'
+            : '<span class="bw">맨몸</span> × <b>' + fmtN(s.reps) + '</b>';
+        }
+        return '<div class="setrow' + (it.i === flashNext ? ' is-new' : '') + '">' +
+            '<span class="plate">' + (n + 1) + '</span>' +
+            '<div class="setmain">' +
+              '<div class="setline' + (isDrop ? ' is-drop' : '') + '">' + kgPart + '</div>' +
+              ((tags || rir) ? '<div class="settags">' + tags + rir + '</div>' : '') +
+              (s.memo ? '<div class="setmemo">' + esc(s.memo) + '</div>' : '') +
+            '</div>' +
+            '<div class="setacts">' +
+              '<button type="button" class="icn" data-copy="' + it.i + '" aria-label="이 세트 복사">' + SVG_COPY + '</button>' +
+              '<button type="button" class="icn" data-del="' + it.i + '" aria-label="이 세트 삭제">' + SVG_X + '</button>' +
+            '</div>' +
+          '</div>';
+      }).join('');
+      return '<div class="exgroup">' + head + rows + '</div>';
+    }).join('');
+
+    body.innerHTML = (circHtml ? '<div class="circwrap">' + circHtml + '</div>' : '') + singleHtml;
+
+    flashNext = -1;
+    flashGroupKey = '';
+  }
+
+  function renderAll(scrollMembers) {
+    renderDate();
+    renderPurpose();
+    renderMembers(scrollMembers);
+    renderLast();
+    renderForm();
+    renderRecords();
+  }
+
+  /* ── 기록 추가 / 삭제 ──────────────────── */
+  function addSet(set) {
+    var sets = readLog(UI.member, UI.date);
+    sets.push(set);
+    if (!writeLog(UI.member, UI.date, sets)) return false;
+    flashNext = sets.length - 1;
+    renderRecords();
+    renderCTA();
+    return true;
+  }
+
+  function commitCurrent() {
+    if (UI.mode === 'circuit') { commitCircuit(); return; }
+    if (UI.mode === 'drop') { commitDrop(); return; }
+    var reps = Math.round(Number(UI.reps) || 0);
+    if (reps < 1) {
+      toast('횟수를 1회 이상으로 올려 주세요');
+      flip('repOut');
+      return;
+    }
+    var ok = addSet(withRir({
+      ex: UI.ex,
+      kg: Number(UI.kg) || 0,
+      reps: reps,
+      tags: UI.tags.slice(),
+      memo: (UI.memo || '').trim(),
+      ts: Date.now()
+    }));
+    if (!ok) return;
+
+    var n = readLog(UI.member, UI.date).filter(function (s) { return s.ex === UI.ex; }).length;
+    UI.memo = '';
+    $('memoInput').value = '';
+    saveUI();
+    flip('commitBtn', 'flash');
+    toast(n + '세트 기록 · ' + UI.ex + ' ' + kgLabel(UI.kg) + '×' + fmtN(reps) + (UI.rir ? ' · RIR ' + UI.rir : ''));
+    renderLast();
+    restAutoStart();
+  }
+
+  // 세트 객체에 RIR을 선택했을 때만 담는다 (기존 기록 모양 유지)
+  function withRir(obj) {
+    if (UI.rir) obj.rir = UI.rir;
+    return obj;
+  }
+
+  // 묶음: 선택된 모든 종목을 같은 groupId · round 로 한 번에 기록
+  function commitCircuit() {
+    if (UI.circuit.length < 2) {
+      toast('묶음은 종목을 2개 이상 골라 주세요');
+      return;
+    }
+    var i;
+    for (i = 0; i < UI.circuit.length; i++) {
+      if (Math.round(Number(UI.circuit[i].reps) || 0) < 1) {
+        toast(UI.circuit[i].ex + ' 횟수를 1회 이상으로 올려 주세요');
+        return;
+      }
+    }
+    var names = UI.circuit.map(function (x) { return x.ex; });
+    var last = lastCircuitGroup();
+    var gid, round;
+    if (last && last.names.join('|') === names.join('|')) {
+      gid = last.groupId;
+      round = last.maxRound + 1;
+    } else {
+      gid = newGroupId();
+      round = 1;
+    }
+    var sets = readLog(UI.member, UI.date);
+    var tags = UI.tags.slice();
+    var memo = (UI.memo || '').trim();
+    for (i = 0; i < UI.circuit.length; i++) {
+      var d = UI.circuit[i];
+      var cs = {
+        ex: d.ex,
+        kg: Number(d.kg) || 0,
+        reps: Math.round(Number(d.reps) || 0),
+        tags: tags.slice(),
+        memo: i === 0 ? memo : '',
+        ts: Date.now(),
+        setType: 'circuit',
+        groupId: gid,
+        round: round
+      };
+      if (UI.rir) cs.rir = UI.rir;
+      sets.push(cs);
+    }
+    if (!writeLog(UI.member, UI.date, sets)) return;
+    flashNext = -1;
+    flashGroupKey = gid + '#' + round;
+    UI.memo = '';
+    $('memoInput').value = '';
+    saveUI();
+    renderRecords();
+    renderForm();
+    renderLast();
+    flip('commitBtn', 'flash');
+    toast('R' + round + ' 라운드 기록 · ' + names.length + '종목');
+    restAutoStart();
+  }
+
+  // 드롭: 1단~N단을 한 세트 객체로 저장
+  function commitDrop() {
+    ensureDropStages(false);
+    var stages = UI.dropStages.filter(function (st) { return Math.round(Number(st.reps) || 0) >= 1; });
+    if (stages.length < 2) {
+      toast('드롭은 2단 이상으로 기록해요');
+      return;
+    }
+    var ex = UI.dropEx || UI.ex;
+    var ok = addSet(withRir({
+      ex: ex,
+      kg: Number(stages[0].kg) || 0,
+      reps: Math.round(Number(stages[0].reps)) || 0,
+      drops: stages.map(function (st) { return { kg: Number(st.kg) || 0, reps: Math.round(Number(st.reps)) || 0 }; }),
+      setType: 'drop',
+      tags: UI.tags.slice(),
+      memo: (UI.memo || '').trim(),
+      ts: Date.now()
+    }));
+    if (!ok) return;
+    UI.memo = '';
+    $('memoInput').value = '';
+    saveUI();
+    flip('commitBtn', 'flash');
+    toast('드롭 1세트 · ' + ex + ' ' + dropLabel(stages));
+    renderLast();
+    restAutoStart();
+  }
+
+  function flip(id, cls) {
+    var el = $(id);
+    if (!el) return;
+    el.classList.remove(cls || 'flash');
+    void el.offsetWidth;
+    el.classList.add(cls || 'flash');
+    setTimeout(function () { el.classList.remove(cls || 'flash'); }, 700);
+  }
+
+  /* ── 휴식 타이머 ───────────────────────── */
+  var REST = { auto: UI.restAuto, preset: UI.restSec, total: 0, endAt: 0, running: false, done: false, tid: null };
+
+  function fmtClock(sec) {
+    sec = Math.max(0, Math.round(sec));
+    return Math.floor(sec / 60) + ':' + pad(sec % 60);
+  }
+
+  function restRender() {
+    var bar = $('restBar');
+    if (!bar) return;
+    var state = REST.running ? 'run' : (REST.done ? 'done' : 'idle');
+    bar.setAttribute('data-state', state);
+
+    var remain = REST.running ? Math.max(0, (REST.endAt - Date.now()) / 1000)
+      : (REST.done ? 0 : REST.preset);
+    $('restTime').textContent = fmtClock(remain);
+    $('restLab').textContent = REST.done ? '휴식 끝' : '휴식';
+
+    var pct = 0;
+    if (REST.running && REST.total > 0) pct = clamp(100 - (remain / REST.total) * 100, 0, 100);
+    else if (REST.done) pct = 100;
+    $('restProg').style.width = pct + '%';
+
+    $('restGo').hidden = REST.running || REST.done;
+    $('restStop').hidden = !(REST.running || REST.done);
+    $('restStop').textContent = REST.done ? '↺' : '■';
+    $('restStop').setAttribute('aria-label', REST.done ? '휴식 타이머 초기화' : '휴식 타이머 중지');
+    $('restAdd').hidden = !(REST.running || REST.done);
+    $('restPresets').style.display = (REST.running || REST.done) ? 'none' : '';
+    Array.prototype.forEach.call($('restPresets').querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', Number(b.getAttribute('data-rest')) === REST.preset);
+    });
+    var auto = $('restAuto');
+    auto.classList.toggle('on', REST.auto);
+    auto.setAttribute('aria-pressed', REST.auto ? 'true' : 'false');
+  }
+
+  function restClearTick() {
+    if (REST.tid) { clearInterval(REST.tid); REST.tid = null; }
+  }
+
+  function restStart(sec) {
+    var dur = (sec && Number(sec) > 0) ? Number(sec) : REST.preset;
+    REST.total = clamp(Math.round(dur), 1, 600);
+    REST.endAt = Date.now() + REST.total * 1000;
+    REST.running = true;
+    REST.done = false;
+    restClearTick();
+    REST.tid = setInterval(function () {
+      if (!REST.running) return;
+      if (Date.now() >= REST.endAt) {
+        REST.running = false;
+        REST.done = true;
+        restClearTick();
+        restBeep();
+        restRender();
+        return;
+      }
+      restRender();
+    }, 250);
+    restRender();
+  }
+
+  function restReset() {
+    restClearTick();
+    REST.running = false;
+    REST.done = false;
+    restRender();
+  }
+
+  function restAdd15() {
+    if (REST.running) {
+      REST.endAt += 15000;
+      REST.total += 15;
+      restRender();
+      return;
+    }
+    restStart(15);
+  }
+
+  function restAutoStart() {
+    if (REST.auto) restStart(REST.preset);
+  }
+
+  function restBeep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (typeof AC !== 'function') return;  // AudioContext 없는 iPhone 화면에서는 조용히 넘어간다
+      var ctx = new AC();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.value = 0.0001;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      var t = ctx.currentTime;
+      gain.gain.exponentialRampToValueAtTime(0.05, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      osc.start(t);
+      osc.stop(t + 0.3);
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, 700);
+    } catch (e) { /* 소리가 없어도 타이머는 그대로 동작 */ }
+  }
+
+  function cloneLastSet() {
+    if (UI.mode === 'circuit') { cloneCircuit(); return; }
+    if (UI.mode === 'drop') { cloneDrop(); return; }
+    var sets = readLog(UI.member, UI.date);
+    var s = lastPlainSet(sets);
+    if (!s) return;
+    UI.ex = s.ex || UI.ex;
+    UI.kg = Number(s.kg) || 0;
+    UI.reps = Number(s.reps) || UI.reps;
+    saveUI();
+    var cobj = { ex: UI.ex, kg: UI.kg, reps: Number(s.reps) || 0, tags: Array.isArray(s.tags) ? s.tags.slice() : [], memo: s.memo || '', ts: Date.now() };
+    if (s.rir) cobj.rir = s.rir;
+    var ok = addSet(cobj);
+    if (!ok) return;
+    renderForm();
+    var n = readLog(UI.member, UI.date).filter(function (x) { return x.ex === UI.ex; }).length;
+    flip('cloneBtn');
+    toast(n + '세트 기록 · 같은 무게로 한 세트 더');
+    restAutoStart();
+  }
+
+  // 직전 묶음 라운드를 다음 라운드로 1탭 복제
+  function cloneCircuit() {
+    var last = lastCircuitGroup();
+    if (!last) return;
+    var round = last.maxRound + 1;
+    var sets = readLog(UI.member, UI.date);
+    var tags = UI.tags.slice();
+    last.roundItems.forEach(function (it) {
+      var cs = {
+        ex: it.s.ex,
+        kg: Number(it.s.kg) || 0,
+        reps: Math.round(Number(it.s.reps) || 0),
+        tags: tags.slice(),
+        memo: '',
+        ts: Date.now(),
+        setType: 'circuit',
+        groupId: last.groupId,
+        round: round
+      };
+      if (it.s.rir) cs.rir = it.s.rir;
+      sets.push(cs);
+    });
+    if (!writeLog(UI.member, UI.date, sets)) return;
+    UI.circuit = last.roundItems.map(function (it) {
+      return { ex: it.s.ex, kg: Number(it.s.kg) || 0, reps: Math.round(Number(it.s.reps) || 0) };
+    });
+    flashNext = -1;
+    flashGroupKey = last.groupId + '#' + round;
+    saveUI();
+    renderRecords();
+    renderForm();
+    renderLast();
+    flip('cloneBtn');
+    toast('R' + round + ' 라운드 · 같은 라운드로 한 번 더');
+    restAutoStart();
+  }
+
+  // 직전 드롭 세트를 그대로 한 세트 더
+  function cloneDrop() {
+    var last = lastDropSet();
+    if (!last) return;
+    var dobj = {
+      ex: last.ex,
+      kg: Number(last.kg) || 0,
+      reps: Math.round(Number(last.reps) || 0),
+      drops: last.drops.map(function (d) { return { kg: Number(d.kg) || 0, reps: Math.round(Number(d.reps)) || 0 }; }),
+      setType: 'drop',
+      tags: Array.isArray(last.tags) ? last.tags.slice() : [],
+      memo: last.memo || '',
+      ts: Date.now()
+    };
+    if (last.rir) dobj.rir = last.rir;
+    var ok = addSet(dobj);
+    if (!ok) return;
+    renderForm();
+    flip('cloneBtn');
+    toast('드롭 1세트 · 같은 드롭으로 한 번 더');
+    restAutoStart();
+  }
+
+  // 묶음 한 라운드 통째로 삭제 (되돌리기 포함)
+  function deleteCircuitRound(key) {
+    var parts = String(key).split('|');
+    var gid = parts[0];
+    var round = Number(parts[1]);
+    var member = UI.member, date = UI.date;
+    var sets = readLog(member, date);
+    var removed = [], idxs = [], rest = [];
+    sets.forEach(function (s, i) {
+      if (s && s.setType === 'circuit' && s.groupId === gid && (s.round || 1) === round) {
+        removed.push(s); idxs.push(i);
+      } else {
+        rest.push(s);
+      }
+    });
+    if (!removed.length) return;
+    writeLog(member, date, rest);
+    renderRecords(); renderForm(); renderLast();
+    toast('R' + round + ' 라운드를 지웠어요', function () {
+      var cur = readLog(member, date);
+      for (var k = 0; k < removed.length; k++) cur.splice(Math.min(idxs[k], cur.length), 0, removed[k]);
+      writeLog(member, date, cur);
+      if (UI.member === member && UI.date === date) { renderRecords(); renderForm(); renderLast(); }
+      toast('되돌렸어요');
+    });
+  }
+
+  function deleteSet(i) {
+    var member = UI.member, date = UI.date;
+    var sets = readLog(member, date);
+    if (i < 0 || i >= sets.length) return;
+    var removed = sets.splice(i, 1)[0];
+    writeLog(member, date, sets);
+    renderRecords();
+    renderCTA();
+    renderLast();
+    toast('한 세트를 지웠어요', function () {
+      var cur = readLog(member, date);
+      cur.splice(Math.min(i, cur.length), 0, removed);
+      writeLog(member, date, cur);
+      if (UI.member === member && UI.date === date) { renderRecords(); renderCTA(); renderLast(); }
+      toast('되돌렸어요');
+    });
+  }
+
+  /* ── 복사 ──────────────────────────────── */
+  function setText(s) {
+    var tags = Array.isArray(s.tags) && s.tags.length ? ' (' + s.tags.join(', ') + ')' : '';
+    var core = (s.setType === 'drop' && Array.isArray(s.drops) && s.drops.length)
+      ? dropChain(s.drops) + ' (드롭)'
+      : kgLabel(s.kg) + ' × ' + fmtN(s.reps) + '회';
+    var pre = s.setType === 'circuit' ? '묶음 R' + (s.round || 1) + ' · ' : '';
+    var rir = s.rir ? ' · RIR ' + s.rir : '';
+    return pre + (s.ex || '') + ' ' + core + tags + rir;
+  }
+
+  function dayText() {
+    var sets = readLog(UI.member, UI.date);
+    if (!sets.length) return '';
+    var p = dateParts(UI.date);
+    var purpose = readDayMeta(UI.member, UI.date).purpose || '';
+    var lines = ['[3초 운동일지] ' + p.mdSlash + '(' + p.dow + ') ' + UI.member + (purpose ? ' · ' + purpose : '')];
+    var items = [], itemIdx = {};
+    sets.forEach(function (s) {
+      if (s && s.setType === 'circuit' && s.groupId) {
+        var ckey = 'c:' + s.groupId + '#' + (s.round || 1);
+        if (itemIdx[ckey] === undefined) {
+          itemIdx[ckey] = items.length;
+          items.push({ kind: 'circuit', round: s.round || 1, parts: [], tags: [] });
+        }
+        var ci = items[itemIdx[ckey]];
+        ci.parts.push(s.ex + ' ' + kgLabel(s.kg) + '×' + fmtN(s.reps));
+        (Array.isArray(s.tags) ? s.tags : []).forEach(function (t) { if (ci.tags.indexOf(t) < 0) ci.tags.push(t); });
+        return;
+      }
+      var ex = s.ex || '기타';
+      var ekey = 'e:' + ex;
+      if (itemIdx[ekey] === undefined) {
+        itemIdx[ekey] = items.length;
+        items.push({ kind: 'ex', ex: ex, parts: [], tags: [] });
+      }
+      var ei = items[itemIdx[ekey]];
+      if (s.setType === 'drop' && Array.isArray(s.drops) && s.drops.length) {
+        ei.parts.push(dropChain(s.drops) + ' (드롭)');
+      } else {
+        ei.parts.push(kgLabel(s.kg) + '×' + fmtN(s.reps));
+      }
+      (Array.isArray(s.tags) ? s.tags : []).forEach(function (t) { if (ei.tags.indexOf(t) < 0) ei.tags.push(t); });
+    });
+    items.forEach(function (it) {
+      if (it.kind === 'circuit') {
+        lines.push('· 묶음 R' + it.round + ' — ' + it.parts.join(' · ') + (it.tags.length ? ' (' + it.tags.join(', ') + ')' : ''));
+      } else {
+        lines.push('· ' + it.ex + ' ' + it.parts.join(' / ') + (it.tags.length ? ' (' + it.tags.join(', ') + ')' : ''));
+      }
+    });
+    var memos = [];
+    sets.forEach(function (s) { if (s.memo && memos.indexOf(s.memo) < 0) memos.push(s.memo); });
+    if (memos.length) lines.push('메모: ' + memos.join(' / '));
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    if (!text) { toast('복사할 기록이 없어요'); return; }
+    openSheet('공유용 텍스트', text);
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  function openSheet(title, text) {
+    $('sheetTitle').textContent = title || '공유용 텍스트';
+    $('sheetText').value = text;
+    $('sheetHint').textContent = '길게 눌러 전체 선택한 뒤 복사하거나, 아래 복사 버튼을 눌러 주세요.';
+    $('sheetHint').classList.remove('ok');
+    $('sheet').hidden = false;
+    setTimeout(function () {
+      try { $('sheetText').focus(); $('sheetText').select(); } catch (e) {}
+    }, 80);
+  }
+
+  // 화면의 글자를 선택해 복사하는 방식만 쓴다 (앱 화면에는 클립보드 권한이 없다)
+  function attemptCopy(text) {
+    var h = $('sheetHint');
+    var ok = false;
+    try { ok = legacyCopy(text); } catch (e) { ok = false; }
+    if (ok) {
+      h.textContent = '복사했어요. 이제 붙여넣기만 하면 돼요.';
+      h.classList.add('ok');
+    } else {
+      h.textContent = '복사가 막혀 있어요. 위 글을 길게 눌러 전체 선택한 뒤 복사해 주세요.';
+      h.classList.remove('ok');
+    }
+  }
+
+  /* ── 내보내기 (CSV · JSON) ── */
+  var LOG_RE = /^log_(.+)_(\d{4}-\d{2}-\d{2})$/;
+
+  // 저장된 모든 세트를 날짜 내림차순 · 회원명 순으로 모은다
+  function collectLogs() {
+    var groups = [];
+    try {
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k) continue;
+        var m = LOG_RE.exec(k);
+        if (!m) continue;
+        var sets = readLog(m[1], m[2]);
+        if (!sets.length) continue;
+        groups.push({ member: m[1], date: m[2], sets: sets });
+      }
+    } catch (e) { /* 무시 */ }
+    groups.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      if (a.member === b.member) return 0;
+      try { return a.member.localeCompare(b.member, 'ko'); } catch (e) { return a.member < b.member ? -1 : 1; }
+    });
+    return groups;
+  }
+
+  function csvCell(v) {
+    var s = (v === null || v === undefined) ? '' : String(v);
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function clockText(ts) {
+    var n = Number(ts);
+    if (!ts || !isFinite(n)) return '';
+    var d = new Date(n);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+      pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+
+  // CSV: 엑셀·구글 시트에서 한글이 깨지지 않도록 맨 앞에 UTF-8 BOM을 붙인다
+  function buildCsv() {
+    var groups = collectLogs();
+    if (!groups.length) return null;
+    var rows = [];
+    groups.forEach(function (g) {
+      // 화면과 같은 순서: 종목이 처음 나온 순서대로, 세트번호는 종목별 1부터
+      var purpose = readDayMeta(g.member, g.date).purpose || '';
+      var order = [], byEx = {};
+      g.sets.forEach(function (s) {
+        var ex = s.ex || '기타';
+        if (!byEx[ex]) { byEx[ex] = []; order.push(ex); }
+        byEx[ex].push(s);
+      });
+      order.forEach(function (ex) {
+        byEx[ex].forEach(function (s, idx) {
+          var type = s.setType === 'drop' ? '드롭'
+            : (s.setType === 'circuit' ? '묶음 R' + (s.round || 1) : '단일');
+          var isDrop = s.setType === 'drop' && Array.isArray(s.drops) && s.drops.length;
+          var kg, reps;
+          if (isDrop) {
+            kg = s.drops.map(function (d) { return fmtN(Number(d.kg) || 0); }).join('/');
+            reps = s.drops.map(function (d) { return fmtN(Math.round(Number(d.reps) || 0)); }).join('/');
+          } else {
+            kg = Number(s.kg) || 0;
+            reps = Math.round(Number(s.reps) || 0);
+          }
+          var vol = Math.round(setVolume(s) * 10) / 10;
+          var tags = Array.isArray(s.tags) ? s.tags.join(' / ') : '';
+          rows.push([
+            g.date, g.member, idx + 1, type, ex, kg, reps, vol, tags, (s.memo || '').trim(), clockText(s.ts),
+            (s.rir || ''), purpose
+          ].map(csvCell).join(','));
+        });
+      });
+    });
+    // 기존 열 순서는 그대로 두고 RIR · 세션목적을 맨 뒤에 덧붙인다 (기존 시트 호환)
+    var head = '날짜,회원명,세트번호,세트유형,종목,무게(kg),횟수,볼륨(kg),태그,메모,기록시각,RIR,세션목적';
+    return { text: '\uFEFF' + [head].concat(rows).join('\r\n') + '\r\n', count: rows.length };
+  }
+
+  function isoLocal(d) {
+    var off = -d.getTimezoneOffset();
+    var sign = off >= 0 ? '+' : '-';
+    var a = Math.abs(off);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' +
+      pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) +
+      sign + pad(Math.floor(a / 60)) + ':' + pad(a % 60);
+  }
+
+  // 모든 day_ 키(세션 목적)를 백업용 객체로 모은다
+  function collectDayMetas() {
+    var out = {};
+    try {
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k || k.indexOf('day_') !== 0) continue;
+        var m = /^day_(.+)_(\d{4}-\d{2}-\d{2})$/.exec(k);
+        if (!m) continue;
+        var v = readDayMeta(m[1], m[2]);
+        if (v && Object.keys(v).length) out[k] = v;
+      }
+    } catch (e) { /* 무시 */ }
+    return out;
+  }
+
+  // JSON: 전체 데이터 백업 (exportedAt · app · members_custom · logs · days)
+  function buildJson() {
+    var groups = collectLogs();
+    var custom = readCustom();
+    var days = collectDayMetas();
+    if (!groups.length && !custom.length && !Object.keys(days).length) return null;
+    var logs = {};
+    var total = 0;
+    groups.forEach(function (g) {
+      logs[logKey(g.member, g.date)] = g.sets;
+      total += g.sets.length;
+    });
+    return {
+      text: JSON.stringify({
+        exportedAt: isoLocal(new Date()),
+        app: '3초 운동일지',
+        members_custom: custom,
+        logs: logs,
+        days: days
+      }, null, 2) + '\n',
+      files: groups.length,
+      count: total,
+      days: Object.keys(days).length
+    };
+  }
+
+  // <a download> + blob: iPhone 에서는 공유 시트가 열려 파일 앱·메신저로 보낼 수 있다
+  function saveFile(name, text, mime) {
+    var url;
+    try {
+      url = URL.createObjectURL(new Blob([text], { type: mime }));
+    } catch (e) {
+      toast('파일을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      return false;
+    }
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    a.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0;';
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) { /* 무시 */ }
+    setTimeout(function () {
+      try { document.body.removeChild(a); } catch (e) { /* 무시 */ }
+      try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ }
+    }, 60000);
+    return true;
+  }
+
+  function exportSummary() {
+    var groups = collectLogs();
+    var sets = 0, members = {}, days = {};
+    groups.forEach(function (g) {
+      sets += g.sets.length;
+      members[g.member] = 1;
+      days[g.date] = 1;
+    });
+    return { sets: sets, members: Object.keys(members).length, days: Object.keys(days).length };
+  }
+
+  function renderExpCount() {
+    var s = exportSummary();
+    $('expCount').textContent = s.sets
+      ? ('전체 ' + s.sets.toLocaleString('ko-KR') + '세트 · ' + s.members + '명')
+      : '아직 내보낼 기록이 없어요';
+  }
+
+  /* ── 인라인 숫자 편집 ──────────────────── */
+  function editReadout(el, kind) {
+    if (el.querySelector('input')) return;
+    var cur = kind === 'kg' ? (UI.kg <= 0 ? '' : String(UI.kg)) : String(UI.reps);
+    el.classList.remove('is-bw');
+    el.innerHTML = '<input type="text" inputmode="' + (kind === 'kg' ? 'decimal' : 'numeric') +
+      '" value="' + cur + '" placeholder="' + (kind === 'kg' ? '0' : '회') + '" aria-label="' +
+      (kind === 'kg' ? '무게 입력' : '횟수 입력') + '">';
+    var inp = el.querySelector('input');
+    inp.focus();
+    try { inp.select(); } catch (e) {}
+    var closed = false;
+    function finish(apply) {
+      if (closed) return;
+      closed = true;
+      if (apply) {
+        var raw = inp.value.replace(/[^0-9.\-]/g, '');
+        var num = parseFloat(raw);
+        if (isFinite(num)) {
+          if (kind === 'kg') UI.kg = clamp(Math.round(num * 10) / 10, 0, 500);
+          else UI.reps = clamp(Math.round(num), 1, 99);
+          saveUI();
+        }
+      }
+      renderForm();
+    }
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('blur', function () { finish(true); });
+  }
+
+  // 묶음·드롭 줄의 작은 숫자 칸을 직접 입력으로 바꾼다
+  function editSmall(el, cur, onSet) {
+    if (el.querySelector('input')) return;
+    var shown = Number(cur) > 0 ? fmtN(cur) : '';
+    el.innerHTML = '<input type="text" inputmode="decimal" value="' + shown + '">';
+    var inp = el.querySelector('input');
+    inp.focus();
+    try { inp.select(); } catch (e) {}
+    var closed = false;
+    function finish(apply) {
+      if (closed) return;
+      closed = true;
+      if (apply) {
+        var num = parseFloat(String(inp.value).replace(/[^0-9.]/g, ''));
+        if (isFinite(num)) { onSet(num); saveUI(); }
+      }
+      renderForm();
+    }
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('blur', function () { finish(true); });
+  }
+
+  /* ── 이벤트 ────────────────────────────── */
+  // 회원 선택
+  ['rowDefault', 'rowCustom'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) {
+      var chip = e.target.closest('.mchip');
+      if (!chip) return;
+      selectMember(chip.getAttribute('data-name'));
+    });
+  });
+
+  function selectMember(name) {
+    if (!name) return;
+    UI.member = name;
+    UI.tags = [];
+    UI.rir = '';
+    UI.memo = '';
+    $('memoInput').value = '';
+    var last = lastRecord(name, UI.date);
+    if (last && last.sets.length) {
+      UI.ex = last.sets[last.sets.length - 1].ex || UI.ex;
+    }
+    // 지금 고른 종목×회원의 직전 기록을 그대로 채운다 (배지와 스테퍼를 항상 맞춘다)
+    var h = exerciseHistoryInfo(name, UI.date, UI.ex);
+    if (h) {
+      UI.kg = clamp(Number(h.set.kg) || 0, 0, 500);
+      UI.reps = clamp(Math.round(Number(h.set.reps)) || UI.reps, 1, 99);
+    }
+    saveUI();
+    renderAll(true);
+  }
+
+  // 회원 추가
+  var addForm = $('addForm');
+  $('addMemberBtn').addEventListener('click', function () {
+    addForm.hidden = false;
+    $('addInput').value = '';
+    $('addInput').focus();
+  });
+  $('addCancel').addEventListener('click', function () { addForm.hidden = true; });
+  function confirmAddMember() {
+    var name = ($('addInput').value || '').trim().slice(0, 20);
+    if (!name) { $('addInput').focus(); return; }
+    if (allMembers().indexOf(name) < 0) {
+      var list = readCustom();
+      list.push(name);
+      writeCustom(list);
+    }
+    addForm.hidden = true;
+    selectMember(name);
+    toast(name + ' 님을 회원 목록에 넣었어요');
+  }
+  $('addConfirm').addEventListener('click', confirmAddMember);
+  $('addInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); confirmAddMember(); }
+  });
+
+  // 날짜
+  function shiftDay(delta) {
+    var d = parseYmd(UI.date);
+    d.setDate(d.getDate() + delta);
+    var next = ymd(d);
+    if (next > TODAY) { toast('오늘 이후 날짜예요'); return; }
+    UI.date = next;
+    saveUI();
+    renderAll(false);
+  }
+  $('prevDay').addEventListener('click', function () { shiftDay(-1); });
+  $('nextDay').addEventListener('click', function () { shiftDay(1); });
+  $('todayBtn').addEventListener('click', function () {
+    if (UI.date === TODAY) { renderAll(false); return; }
+    UI.date = TODAY;
+    saveUI();
+    renderAll(false);
+  });
+  $('dateInput').addEventListener('change', function () {
+    var v = $('dateInput').value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    UI.date = v;
+    saveUI();
+    renderAll(false);
+  });
+
+  // 지난 기록 불러오기
+  $('lastRec').addEventListener('click', function () {
+    if (this.getAttribute('data-act') !== 'last') return;
+    var last = lastRecord(UI.member, UI.date);
+    if (!last || !last.sets.length) return;
+    var s = last.sets[last.sets.length - 1];
+    UI.ex = s.ex || UI.ex;
+    UI.kg = Number(s.kg) || 0;
+    UI.reps = Number(s.reps) || UI.reps;
+    saveUI();
+    renderForm();
+    toast('지난 기록을 불러왔어요');
+  });
+
+  // 기록 방식 (단일 · 묶음 · 드롭)
+  $('modeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-mode]');
+    if (!b) return;
+    var m = b.getAttribute('data-mode');
+    if (!m || m === UI.mode) return;
+    UI.mode = m;
+    if (m === 'drop') ensureDropStages(UI.dropEx !== UI.ex);
+    saveUI();
+    renderForm();
+  });
+
+  // 종목
+  $('exChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.getAttribute('data-act') === 'exmore') {
+      $('exForm').hidden = false;
+      $('exInput').value = '';
+      $('exInput').focus();
+      return;
+    }
+    if (b.getAttribute('data-act') === 'exnew') {
+      var nm = (b.getAttribute('data-name') || '').trim().slice(0, 14);
+      if (!nm) return;
+      if (exList().indexOf(nm) < 0 && UI.customEx.indexOf(nm) < 0) UI.customEx.push(nm);
+      EX_QUERY = '';
+      EX_SEARCH_OPEN = false;
+      UI.ex = nm;
+      var hq = exerciseHistoryInfo(UI.member, UI.date, nm);
+      if (hq) {
+        UI.kg = clamp(Number(hq.set.kg) || 0, 0, 500);
+        UI.reps = clamp(Math.round(Number(hq.set.reps)) || UI.reps, 1, 99);
+      }
+      if (UI.mode === 'drop') ensureDropStages(true);
+      saveUI();
+      renderForm();
+      renderRecords();
+      return;
+    }
+    var ex = b.getAttribute('data-ex');
+    if (!ex) return;
+
+    if (UI.mode === 'circuit') {
+      var at = -1, k;
+      for (k = 0; k < UI.circuit.length; k++) { if (UI.circuit[k].ex === ex) at = k; }
+      if (at >= 0) {
+        UI.circuit.splice(at, 1);
+      } else {
+        if (UI.circuit.length >= 4) { toast('묶음은 4종목까지 담을 수 있어요'); return; }
+        var histC = exerciseHistory(UI.member, UI.date, ex);
+        UI.circuit.push({
+          ex: ex,
+          kg: histC ? Number(histC.kg) || 0 : Number(UI.kg) || 0,
+          reps: histC ? Math.round(Number(histC.reps)) || 10 : Math.round(Number(UI.reps)) || 10
+        });
+      }
+      saveUI();
+      renderForm();
+      return;
+    }
+
+    UI.ex = ex;
+    if (UI.mode === 'drop') {
+      ensureDropStages(true);
+      saveUI();
+      renderForm();
+      renderRecords();
+      return;
+    }
+    var hist = exerciseHistory(UI.member, UI.date, ex);
+    if (hist) {
+      UI.kg = Number(hist.kg) || 0;
+      UI.reps = Number(hist.reps) || UI.reps;
+    }
+    saveUI();
+    renderForm();
+    renderRecords();
+  });
+  $('exCancel').addEventListener('click', function () { $('exForm').hidden = true; });
+  function confirmEx() {
+    var name = ($('exInput').value || '').trim().slice(0, 14);
+    if (!name) { $('exInput').focus(); return; }
+    if (exList().indexOf(name) < 0) UI.customEx.push(name);
+    $('exForm').hidden = true;
+    if (UI.mode === 'circuit') {
+      var has = UI.circuit.some(function (x) { return x.ex === name; });
+      if (!has && UI.circuit.length >= 4) { toast('묶음은 4종목까지 담을 수 있어요'); }
+      else if (!has) UI.circuit.push({ ex: name, kg: Number(UI.kg) || 0, reps: Math.round(Number(UI.reps)) || 10 });
+    } else {
+      UI.ex = name;
+      if (UI.mode === 'drop') ensureDropStages(true);
+    }
+    saveUI();
+    renderForm();
+    renderRecords();
+  }
+
+  // 묶음 줄 조절
+  $('circRows').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var act = b.getAttribute('data-cact');
+    var i = parseInt(b.getAttribute('data-i'), 10);
+    var it = UI.circuit[i];
+    if (!act || !it) return;
+    if (act === 'rm') { UI.circuit.splice(i, 1); saveUI(); renderForm(); return; }
+    if (act === 'kg-') it.kg = clamp(Math.round(((Number(it.kg) || 0) - 2.5) * 10) / 10, 0, 500);
+    else if (act === 'kg+') it.kg = clamp(Math.round(((Number(it.kg) || 0) + 2.5) * 10) / 10, 0, 500);
+    else if (act === 'rep-') it.reps = clamp((Math.round(Number(it.reps)) || 0) - 1, 1, 99);
+    else if (act === 'rep+') it.reps = clamp((Math.round(Number(it.reps)) || 0) + 1, 1, 99);
+    else if (act === 'kgedit') { editSmall(b, it.kg, function (v) { it.kg = clamp(Math.round(v * 10) / 10, 0, 500); }); return; }
+    else if (act === 'repedit') { editSmall(b, it.reps, function (v) { it.reps = clamp(Math.round(v), 1, 99); }); return; }
+    else return;
+    saveUI();
+    renderForm();
+  });
+
+  // 드롭 단계 조절
+  $('dropRows').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var act = b.getAttribute('data-dact');
+    var i = parseInt(b.getAttribute('data-i'), 10);
+    var st = UI.dropStages[i];
+    if (!act || !st) return;
+    if (act === 'rm') {
+      if (UI.dropStages.length <= 2) return;
+      UI.dropStages.splice(i, 1);
+      saveUI(); renderForm(); return;
+    }
+    if (act === 'kg-') st.kg = clamp(Math.round(((Number(st.kg) || 0) - 2.5) * 10) / 10, 0, 500);
+    else if (act === 'kg+') st.kg = clamp(Math.round(((Number(st.kg) || 0) + 2.5) * 10) / 10, 0, 500);
+    else if (act === 'rep-') st.reps = clamp((Math.round(Number(st.reps)) || 0) - 1, 1, 99);
+    else if (act === 'rep+') st.reps = clamp((Math.round(Number(st.reps)) || 0) + 1, 1, 99);
+    else if (act === 'kgedit') { editSmall(b, st.kg, function (v) { st.kg = clamp(Math.round(v * 10) / 10, 0, 500); }); return; }
+    else if (act === 'repedit') { editSmall(b, st.reps, function (v) { st.reps = clamp(Math.round(v), 1, 99); }); return; }
+    else return;
+    saveUI();
+    renderForm();
+  });
+
+  $('addStageBtn').addEventListener('click', function () {
+    if (UI.dropStages.length >= 5) return;
+    var prev = UI.dropStages[UI.dropStages.length - 1] || { kg: 0, reps: 10 };
+    UI.dropStages.push({
+      kg: suggestDropKg(prev.kg),
+      reps: clamp(Math.round(Number(prev.reps) || 0) + 2, 1, 99)
+    });
+    saveUI();
+    renderForm();
+  });
+  $('exConfirm').addEventListener('click', confirmEx);
+  $('exInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); confirmEx(); }
+  });
+
+  // 무게 / 횟수 스텝
+  $('kgStepper').addEventListener('click', function (e) {
+    var b = e.target.closest('.step');
+    if (!b) return;
+    var d = parseFloat(b.getAttribute('data-dw'));
+    UI.kg = clamp(Math.round((Number(UI.kg) + d) * 10) / 10, 0, 500);
+    saveUI();
+    renderForm();
+  });
+  $('repStepper').addEventListener('click', function (e) {
+    var b = e.target.closest('.step');
+    if (!b) return;
+    var d = parseInt(b.getAttribute('data-dr'), 10);
+    UI.reps = clamp(Number(UI.reps) + d, 1, 99);
+    saveUI();
+    renderForm();
+  });
+  $('kgChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.getAttribute('data-act') === 'kgedit') { editReadout($('kgOut'), 'kg'); return; }
+    var v = parseFloat(b.getAttribute('data-kg'));
+    if (!isFinite(v)) return;
+    UI.kg = v;
+    saveUI();
+    renderForm();
+  });
+  $('repChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.getAttribute('data-act') === 'repedit') { editReadout($('repOut'), 'reps'); return; }
+    var v = parseInt(b.getAttribute('data-rep'), 10);
+    if (!isFinite(v)) return;
+    UI.reps = v;
+    saveUI();
+    renderForm();
+  });
+  $('kgOut').addEventListener('click', function () { editReadout(this, 'kg'); });
+  $('repOut').addEventListener('click', function () { editReadout(this, 'reps'); });
+
+  // 직전 기록 배지 → 스테퍼에 다시 채우기
+  $('prevLine').addEventListener('click', function () {
+    var info = exerciseHistoryInfo(UI.member, UI.date, UI.ex);
+    if (!info) return;
+    if (applyPrevSet(info)) toast('직전 ' + kgLabel(info.set.kg) + '×' + fmtN(info.set.reps) + ' 세트로 맞냈어요');
+  });
+
+  // 종목 검색
+  $('exSearchBtn').addEventListener('click', function () {
+    EX_SEARCH_OPEN = !EX_SEARCH_OPEN;
+    if (!EX_SEARCH_OPEN) EX_QUERY = '';
+    renderExChips();
+    if (EX_SEARCH_OPEN) { try { $('exSearch').focus(); } catch (e) {} }
+  });
+  $('exSearch').addEventListener('input', function () {
+    EX_QUERY = this.value;
+    renderExChips();
+  });
+
+  // 세션 목적 6칩 — 한 번 더 누르면 해제
+  $('purposeRow').addEventListener('click', function (e) {
+    var b = e.target.closest('.pchip');
+    if (!b) return;
+    var p = b.getAttribute('data-p');
+    if (!p) return;
+    var meta = readDayMeta(UI.member, UI.date);
+    if (meta.purpose === p) delete meta.purpose; else meta.purpose = p;
+    if (writeDayMeta(UI.member, UI.date, meta)) renderPurpose();
+  });
+
+  // RIR 3칩 — 선택 안 해도 세트는 그대로 기록된다
+  $('rirChips').addEventListener('click', function (e) {
+    var b = e.target.closest('.tag');
+    if (!b) return;
+    var v = b.getAttribute('data-rir');
+    UI.rir = UI.rir === v ? '' : v;
+    saveUI();
+    renderRir();
+  });
+
+  // 휴식 타이머
+  $('restPresets').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-rest]');
+    if (!b) return;
+    var v = Number(b.getAttribute('data-rest'));
+    if (!isFinite(v) || v <= 0) return;
+    REST.preset = v;
+    UI.restSec = v;
+    saveUI();
+    restStart(v);
+  });
+  $('restGo').addEventListener('click', function () { restStart(); });
+  $('restStop').addEventListener('click', restReset);
+  $('restAdd').addEventListener('click', restAdd15);
+  $('restAuto').addEventListener('click', function () {
+    REST.auto = !REST.auto;
+    UI.restAuto = REST.auto;
+    saveUI();
+    restRender();
+    toast(REST.auto ? '세트를 기록하면 휴식 타이머가 바로 시작돼요' : '휴식 타이머 자동 시작을 꺼어요');
+  });
+
+  // 태그
+  $('tagChips').addEventListener('click', function (e) {
+    var b = e.target.closest('.tag');
+    if (!b) return;
+    var t = b.getAttribute('data-tag');
+    var i = UI.tags.indexOf(t);
+    if (i >= 0) UI.tags.splice(i, 1); else UI.tags.push(t);
+    saveUI();
+    b.classList.toggle('on', UI.tags.indexOf(t) >= 0);
+    b.setAttribute('aria-pressed', UI.tags.indexOf(t) >= 0 ? 'true' : 'false');
+  });
+
+  // 메모
+  $('memoInput').addEventListener('input', function () {
+    UI.memo = this.value;
+    saveUI();
+  });
+  $('memoInput').addEventListener('focus', function () {
+    var el = this;
+    setTimeout(function () {
+      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    }, 260);
+  });
+
+  // 기록 / 복제
+  $('commitBtn').addEventListener('click', commitCurrent);
+  $('cloneBtn').addEventListener('click', cloneLastSet);
+
+  // 기록 리스트
+  $('recBody').addEventListener('click', function (e) {
+    var cg = e.target.closest('[data-copyg]');
+    if (cg) {
+      var gkey = cg.getAttribute('data-copyg');
+      var gp = gkey.split('|');
+      var rnd = Number(gp[1]);
+      var roundSets = readLog(UI.member, UI.date).filter(function (s) {
+        return s && s.setType === 'circuit' && s.groupId === gp[0] && (s.round || 1) === rnd;
+      });
+      if (roundSets.length) {
+        openSheet('묶음 R' + rnd, '묶음 R' + rnd + ' — ' + roundSets.map(function (s) {
+          return (s.ex || '') + ' ' + kgLabel(s.kg) + '×' + fmtN(s.reps);
+        }).join(' · '));
+      }
+      return;
+    }
+    var dg = e.target.closest('[data-delg]');
+    if (dg) { deleteCircuitRound(dg.getAttribute('data-delg')); return; }
+
+    var c = e.target.closest('[data-copy]');
+    if (c) {
+      var i = parseInt(c.getAttribute('data-copy'), 10);
+      var sets = readLog(UI.member, UI.date);
+      if (sets[i]) openSheet('이 세트 · ' + (sets[i].ex || UI.member), setText(sets[i]));
+      return;
+    }
+    var d = e.target.closest('[data-del]');
+    if (d) deleteSet(parseInt(d.getAttribute('data-del'), 10));
+  });
+
+  $('copyAllBtn').addEventListener('click', function () {
+    copyText(dayText());
+  });
+
+  // 내보내기
+  $('csvBtn').addEventListener('click', function () {
+    var csv = buildCsv();
+    if (!csv) { toast('내보낼 기록이 없어요. 세트를 먼저 기록해 주세요.'); return; }
+    var name = '3초운동일지_전체기록_' + TODAY + '.csv';
+    if (!saveFile(name, csv.text, 'text/csv;charset=utf-8')) return;
+    toast('CSV 내보내기 · ' + csv.count.toLocaleString('ko-KR') + '세트');
+  });
+  $('jsonBtn').addEventListener('click', function () {
+    var js = buildJson();
+    if (!js) { toast('내보낼 기록이 없어요. 세트를 먼저 기록해 주세요.'); return; }
+    var name = '3초운동일지_백업_' + TODAY + '.json';
+    if (!saveFile(name, js.text, 'application/json;charset=utf-8')) return;
+    toast('JSON 백업 · ' + js.count.toLocaleString('ko-KR') + '세트 · ' + js.files + '개 기록 파일 · 목적 ' + js.days + '일');
+  });
+  $('sheetCopy').addEventListener('click', function () {
+    attemptCopy($('sheetText').value || '');
+  });
+
+  // JSON 복원 — 백업 파일을 이 기기의 기록에 합친다 (같은 세트는 기록시각으로 중복 제거)
+  $('jsonRestoreBtn').addEventListener('click', function () {
+    $('jsonRestoreInput').value = '';
+    $('jsonRestoreInput').click();
+  });
+  $('jsonRestoreInput').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var data = null;
+      try { data = JSON.parse(String(rd.result)); } catch (e) { toast('JSON 파일을 읽지 못했어요'); return; }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) { toast('백업 파일 형식이 아니에요'); return; }
+      var n = restoreBackup(data);
+      if (!n) { toast('새로 복원할 기록이 없어요'); return; }
+      renderAll(false);
+      restRender();
+      toast('JSON 복원 · ' + n.toLocaleString('ko-KR') + '세트를 불러왔어요');
+    };
+    rd.onerror = function () { toast('파일을 읽지 못했어요'); };
+    rd.readAsText(f, 'utf-8');
+  });
+
+  function restoreBackup(data) {
+    var added = 0;
+    try {
+      var custom = Array.isArray(data.members_custom) ? data.members_custom : [];
+      if (custom.length) {
+        var mine = readCustom();
+        custom.forEach(function (n) {
+          if (typeof n === 'string' && n.trim() && mine.indexOf(n) < 0) mine.push(n);
+        });
+        writeCustom(mine);
+      }
+      var days = (data.days && typeof data.days === 'object') ? data.days : {};
+      Object.keys(days).forEach(function (k) {
+        if (k.indexOf('day_') !== 0) return;
+        var v = days[k];
+        if (v && typeof v === 'object' && !Array.isArray(v)) LS.setItem(k, JSON.stringify(v));
+      });
+      var logs = (data.logs && typeof data.logs === 'object') ? data.logs : {};
+      Object.keys(logs).forEach(function (k) {
+        var m = LOG_RE.exec(k);
+        if (!m || !Array.isArray(logs[k])) return;
+        var have = readLog(m[1], m[2]);
+        var seen = {};
+        have.forEach(function (s) { if (s && s.ts) seen[s.ts] = 1; });
+        var incoming = logs[k].filter(function (s) {
+          if (!s || typeof s !== 'object') return false;
+          if (s.ts && seen[s.ts]) return false;
+          if (s.ts) seen[s.ts] = 1;
+          return true;
+        });
+        if (!incoming.length) return;
+        var merged = have.concat(incoming);
+        merged.sort(function (a, b) { return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+        if (writeLog(m[1], m[2], merged)) added += incoming.length;
+      });
+    } catch (e) { /* 못 넣은 항목은 건너뛰고 넣은 만큼만 알린다 */ }
+    return added;
+  }
+
+  // 시트
+  $('sheetClose').addEventListener('click', function () { $('sheet').hidden = true; });
+  $('sheet').addEventListener('click', function (e) {
+    if (e.target === this) this.hidden = true;
+  });
+
+  /* ── 시작 ──────────────────────────────── */
+  if (allMembers().indexOf(UI.member) < 0) UI.member = DEFAULT_MEMBERS[0];
+  if (UI.date > TODAY) UI.date = TODAY;
+  UI.circuit = UI.circuit.filter(function (it) { return exList().indexOf(it.ex) >= 0; });
+  if (UI.mode === 'drop') ensureDropStages(false);
+  // 이 세션에서 처음 열었으면, 고른 회원의 지난 마지막 세트를 그대로 불러와 둔다
+  if (!HAD_UI) {
+    var firstLast = lastRecord(UI.member, UI.date);
+    if (firstLast && firstLast.sets.length) {
+      var fs = firstLast.sets[firstLast.sets.length - 1];
+      if (fs.ex) UI.ex = fs.ex;
+    }
+    // 고른 종목의 직전 기록으로 스테퍼를 맞춰 둔다 (배지와 같은 값으로 시작)
+    var fh = exerciseHistoryInfo(UI.member, UI.date, UI.ex);
+    if (fh) {
+      UI.kg = clamp(Number(fh.set.kg) || 0, 0, 500);
+      UI.reps = clamp(Math.round(Number(fh.set.reps)) || UI.reps, 1, 99);
+    }
+  }
+  REST.auto = !!UI.restAuto;
+  REST.preset = clamp(Number(UI.restSec) || 90, 5, 600);
+  renderAll(false);
+  restRender();
+})();
+</script>
+<script>
+// PWA: 수업 중 인터넷이 끊겨도 화면이 뜨도록 서비스 워커를 등록한다
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () { /* 등록 실패해도 웹앱은 그대로 동작 */ });
+  });
+}
+</script>
+</body>
+</html>
