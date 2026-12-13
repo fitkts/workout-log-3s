@@ -2966,6 +2966,15 @@ h1,h2,h3{margin:0}
     });
   }
 
+  function corrSummaryHtml(c) {
+    if (!c.parts.length && !c.pre && !c.post) {
+      return '아직 교정 기록이 없어요 · 부위와 전→후를 남기면 다음 수업에 그대로 보여요';
+    }
+    return (c.parts.length ? '<b>' + esc(c.parts.join(' · ')) + '</b>' : '') +
+      ((c.pre || c.post) ? (c.parts.length ? ' — ' : '') + 'Pre ' + (c.pre ? '<b>' + esc(c.pre) + '</b>' : '–') +
+        ' → Post ' + (c.post ? '<b>' + esc(c.post) + '</b>' : '–') : '');
+  }
+
   function renderCorrect() {
     var btn = $('corrToggle');
     if (!btn) return;
@@ -2987,13 +2996,7 @@ h1,h2,h3{margin:0}
     }).join('');
     if (document.activeElement !== pre) pre.value = c.pre;
     if (document.activeElement !== post) post.value = c.post;
-    if (!c.parts.length && !c.pre && !c.post) {
-      sum.innerHTML = '아직 교정 기록이 없어요 · 부위와 전→후를 남기면 다음 수업에 그대로 보여요';
-    } else {
-      sum.innerHTML = (c.parts.length ? '<b>' + esc(c.parts.join(' · ')) + '</b>' : '') +
-        ((c.pre || c.post) ? (c.parts.length ? ' — ' : '') + 'Pre ' + (c.pre ? '<b>' + esc(c.pre) + '</b>' : '–') +
-          ' → Post ' + (c.post ? '<b>' + esc(c.post) + '</b>' : '–') : '');
-    }
+    sum.innerHTML = corrSummaryHtml(c);
   }
 
   /* ── JSON 복원 ────────────────────────── */
@@ -3640,7 +3643,8 @@ h1,h2,h3{margin:0}
     c.pre = ($('corrPre').value || '').slice(0, 40);
     c.post = ($('corrPost').value || '').slice(0, 40);
     writeCorrect(ctx.member, ctx.date, c);
-    renderCorrect();
+    // 입력을 마친 직후의 부위 버튼 탭을 삼키지 않도록, 격자는 다시 그리지 않고 요약만 갱신한다
+    if (ctx.member === UI.member && ctx.date === UI.date) $('corrSum').innerHTML = corrSummaryHtml(c);
   }
   function corrSoon() {
     if (!corrCtx) corrCtx = { member: UI.member, date: UI.date };
