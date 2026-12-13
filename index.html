@@ -3729,5 +3729,13 @@ h1,h2,h3{margin:0}
   restRender();
 })();
 </script>
+<script>
+// PWA: 수업 중 인터넷이 끊겨도 화면이 뜨도록 서비스 워커를 등록한다
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () { /* 등록 실패해도 웹앱은 그대로 동작 */ });
+  });
+}
+</script>
 </body>
 </html>
